@@ -1,0 +1,17 @@
+# Prototype Instructions
+
+Run the local server yourself and open the preview in the browser available to this environment. Do not give the user server-start instructions when you can run it.
+
+Before making substantial visual changes, use the Product Design plugin's `get-context` skill when the visual source is unclear or no longer matches the current goal. When the user gives durable prototype-specific design feedback, preferences, or decisions, record them in `AGENTS.md`.
+
+When implementing from a selected generated mock, treat that image as the source of truth for layout, component anatomy, density, spacing, color, typography, visible content, and hierarchy.
+
+Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts/prepare-sites-build.mjs`, and `tests/sites-worker.test.mjs` intact so the same local prototype can be handed to Sites. Before a Sites handoff, run `npm run build` and `npm run test:sites`; the build must leave `dist/client/index.html`, `dist/server/index.js`, and `dist/.openai/hosting.json`.
+
+Decoration catalog: keep four category tabs (트리, 조명, 창문, 선물), showing only the active category in a two-column card grid. Preserve the existing gold, pearl, and silver ball options. Decorations are placed by clicking their appropriate tree/window/floor surface; the topper replaces the existing star at the tree peak. Preserve the mobile collapsible sheet and use its internal scrolling for longer lists.
+
+Catalog UI preference: omit the “장식 고르기” heading, the separate “접기” button, and the green placement CTA. Clicking a decoration card starts placement. Keep the “따뜻한 불빛” control at the top of the scene on desktop and mobile, independently of the decoration sheet. Retain the mobile sheet handle.
+
+Lighting control refinement: use a compact translucent bulb icon toggle at the top of the scene, with no text card or slider. Clicking alternates the room ambient and main lighting on/off, keeping tree and decoration lights illuminated; distinguish the current state visually and expose it accessibly.
+
+Room lighting preference: when room lighting is off, the decoration panel uses a black background with readable light text and visible selection states; restore its light palette when lighting is on.
