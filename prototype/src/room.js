@@ -19,19 +19,19 @@ export function buildRoom(scene) {
     return seed / 2147483647;
   }
 
-  const brick = makeTexture(512, 512, (ctx) => {
-    ctx.fillStyle = '#967460';
+  const wallBrick = makeTexture(512, 512, (ctx) => {
+    ctx.fillStyle = '#a48b79';
     ctx.fillRect(0, 0, 512, 512);
     for (let row = 0; row < 8; row++) {
       for (let col = -1; col < 4; col++) {
         const x = col * 128 + (row % 2) * 64;
         const y = row * 64;
-        const lightness = 37 + random() * 4;
-        const hue = 8 + random() * 9;
+        const lightness = 40 + random() * 9;
+        const hue = 10 + random() * 9;
         const clay = ctx.createLinearGradient(x, y, x + 112, y + 64);
-        clay.addColorStop(0, `hsl(${hue} 43% ${lightness + 3}%)`);
-        clay.addColorStop(.52, `hsl(${hue} 44% ${lightness}%)`);
-        clay.addColorStop(1, `hsl(${hue} 42% ${lightness - 2}%)`);
+        clay.addColorStop(0, `hsl(${hue} 18% ${lightness + 3}%)`);
+        clay.addColorStop(.52, `hsl(${hue} 20% ${lightness}%)`);
+        clay.addColorStop(1, `hsl(${hue} 19% ${lightness - 2}%)`);
         ctx.fillStyle = clay;
         ctx.beginPath();
         ctx.roundRect(x + 1.5, y + 1.5, 125, 61, 4);
@@ -71,7 +71,7 @@ export function buildRoom(scene) {
   }
 
   const flooring = makeTexture(768, 768, (ctx) => {
-    ctx.fillStyle = '#54372b';
+    ctx.fillStyle = '#4c3028';
     ctx.fillRect(0, 0, 768, 768);
     for (let row = 0; row < 12; row++) {
       const y = row * 64;
@@ -80,9 +80,9 @@ export function buildRoom(scene) {
         const hue = 12 + random() * 5;
         const tone = 30 + random() * 5;
         const stain = ctx.createLinearGradient(x, y, x + 84, y + 64);
-        stain.addColorStop(0, `hsl(${hue} 42% ${tone + .8}%)`);
-        stain.addColorStop(.46, `hsl(${hue} 42% ${tone + 1.7}%)`);
-        stain.addColorStop(1, `hsl(${hue} 39% ${tone - .9}%)`);
+        stain.addColorStop(0, `hsl(${hue} 33% ${tone + .8}%)`);
+        stain.addColorStop(.46, `hsl(${hue} 33% ${tone + 1.7}%)`);
+        stain.addColorStop(1, `hsl(${hue} 31% ${tone - .9}%)`);
         ctx.fillStyle = stain;
         ctx.fillRect(x + .6, y + .7, 254.8, 62.6);
         paintWoodGrain(ctx, x + .6, y + .7, 254.8, 62.6, 7);
@@ -179,7 +179,7 @@ export function buildRoom(scene) {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 32, 32);
   });
-  const textures = [brick, flooring, woodGrain, weave, night, farMountains, nearMountains, plaid, snowSprite];
+  const textures = [wallBrick, flooring, woodGrain, weave, night, farMountains, nearMountains, plaid, snowSprite];
   function material(options) {
     const result = new T.MeshStandardMaterial({ roughness: .85, ...options });
     materials.push(result);
@@ -210,7 +210,8 @@ export function buildRoom(scene) {
 
   const foliageMaterial = material({ vertexColors: true, roughness: .94 });
   const walnut = texturedSurface(woodGrain, 0, { color: '#c79d6e', roughness: .84 });
-  const edging = texturedSurface(woodGrain, 0, { color: '#e0b882', roughness: .83 });
+  const windowFrame = material({ color: '#cdbda6', roughness: .83 });
+  const windowTrim = material({ color: '#e0d2bc', roughness: .83 });
   const brass = material({ color: '#c29a62', metalness: .31, roughness: .58 });
   const cream = material({ color: '#ebcfaa', roughness: .73 });
   const fabric = material({ map: repeat(plaid, 3, 2), bumpMap: repeat(weave, 5, 4), bumpScale: .001, roughness: .98 });
@@ -220,9 +221,9 @@ export function buildRoom(scene) {
   const brickWidth = 1.16;
   const brickHeight = .43;
   function brickWall(width, x, z) {
-    const texture = repeat(brick, width / (4 * brickWidth), wallHeight / (8 * brickHeight));
+    const texture = repeat(wallBrick, width / (4 * brickWidth), wallHeight / (8 * brickHeight));
     // The pale mortar is brighter than the clay, so invert the bump to recess it.
-    const surface = material({ map: texture, bumpMap: texture, bumpScale: -.013, color: '#e6c6a9', roughness: 1 });
+    const surface = material({ map: texture, bumpMap: texture, bumpScale: -.013, color: '#e6e0db', roughness: 1 });
     return pane(width, wallHeight, surface, x, 6.44, z);
   }
   brickWall(20, 2, -2.62);
@@ -231,11 +232,11 @@ export function buildRoom(scene) {
   box(.13, .17, 14, walnut, -5.14, .04, 4.38);
 
   // Keep the glass and its mullions behind the existing window placement plane.
-  rounded(5.12, 4.66, .18, walnut, 2, 3.37, -2.51);
+  rounded(5.12, 4.66, .18, windowFrame, 2, 3.37, -2.51);
   pane(4.84, 4.46, material({ map: night, emissiveMap: night, emissive: '#ffffff', emissiveIntensity: .57 }), 2, 3.37, -2.4).receiveShadow = false;
-  for (const x of [-.45, 2, 4.45]) rounded(.20, 4.56, .24, edging, x, 3.36, -2.28);
-  for (const y of [1.09, 3.23, 5.6]) rounded(5.05, .22, .24, edging, 2, y, -2.28);
-  rounded(5.26, .13, .46, walnut, 2, 1.02, -2.34);
+  for (const x of [-.45, 2, 4.45]) rounded(.20, 4.56, .24, windowTrim, x, 3.36, -2.28);
+  for (const y of [1.09, 3.23, 5.6]) rounded(5.05, .22, .24, windowTrim, 2, y, -2.28);
+  rounded(5.26, .13, .46, windowFrame, 2, 1.02, -2.34);
 
   // Sample each ridge where the camera ray would hit a plane behind the glass.
   // Both layers remain clipped to the exact dimensions of the window opening.
@@ -305,9 +306,10 @@ export function buildRoom(scene) {
 
   const hearthX = 1.25;
   const hearthFront = -1.93;
-  const masonry = texturedSurface(repeat(brick, .48, .32), .003, { color: '#dcb3a0' });
+  const masonry = texturedSurface(repeat(wallBrick, .48, .32), .003, { color: '#e0aa89' });
+  const mantel = texturedSurface(woodGrain, 0, { color: '#695046', roughness: .87 });
   const firebox = material({ color: '#2e130d', emissive: '#46170a', emissiveIntensity: .33 });
-  const stone = material({ color: '#8f6658' });
+  const stone = material({ color: '#6c5e56' });
   const charredWood = material({ color: '#41251c' });
   const outerFlame = material({ color: '#fa6c24', emissive: '#ff5816', emissiveIntensity: 1.45 });
   const innerFlame = material({ color: '#ffe29b', emissive: '#ffb342', emissiveIntensity: 2.2 });
@@ -324,11 +326,11 @@ export function buildRoom(scene) {
 
   rounded(2.14, .91, .53, masonry, hearthX, .43, -2.29);
   rounded(2.32, .085, .73, stone, hearthX, .015, -2.21);
-  rounded(2.24, .085, .61, walnut, hearthX, .91, -2.24);
+  rounded(2.24, .085, .61, mantel, hearthX, .91, -2.24);
   mesh(new T.ShapeGeometry(arch(.58, .37, .054)), firebox, hearthX, 0, hearthFront);
 
   // Individual voussoirs surround the opening and give the brick arch depth.
-  const archBrick = material({ color: '#9d5942' });
+  const archBrick = material({ color: '#a36249' });
   for (let i = 0; i < 9; i++) {
     const angle = (i + .5) * Math.PI / 9;
     const piece = box(.20, .17, .10, archBrick,
@@ -374,8 +376,8 @@ export function buildRoom(scene) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // Turn this assembly toward the tree along the left wall.
-  const cabinetBody = texturedSurface(woodGrain, 0, { color: '#a07954', roughness: .84 });
-  const cabinetTrim = texturedSurface(woodGrain, 0, { color: '#b08a65', roughness: .83 });
+  const cabinetBody = texturedSurface(woodGrain, 0, { color: '#795246', roughness: .84 });
+  const cabinetTrim = texturedSurface(woodGrain, 0, { color: '#946950', roughness: .83 });
   const cabinet = new T.Group();
   cabinet.rotation.y = Math.PI / 2;
   cabinet.position.set(-2.55, 0, -2.94);

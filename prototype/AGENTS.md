@@ -22,6 +22,7 @@ Tree art direction: use full, overlapping branches in deep forest and olive gree
 
 Keep the low brick fireplace, four cream-cuffed stockings (diagonal plaid, cream with colored dots, red with holly, dark green), and the blue snowy night window. Keep the bare mountain ridges responsive to the camera angle. Let the fireplace, lamp, and candles warm nearby surfaces gently. Use quiet wood grain and woven fabric details so the main shapes read first.
 
-Wall finish: use warm red-brown brick with light tan mortar and staggered courses at the same scale on both walls.
-Floor finish: use dark red-brown wood planks with subtle grain.
-Cabinet finish: use warm medium-dark brown wood with subtle grain.
+Wall finish: use muted warm brown brick with beige mortar and staggered courses at the same scale on both walls.
+Floor finish: use dark reddish-brown wood planks with subtle grain.
+Cabinet finish: use warm walnut-brown wood with subtle grain.
+Window trim: use warm cream. Fireplace finish: use terracotta brick with a dark wood mantel and a muted stone hearth.
