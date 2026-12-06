@@ -514,8 +514,7 @@ export function buildRoom(scene) {
   const fireLight = new T.PointLight('#ff9a58', .63, 2.05);
   fireLight.position.set(0, .30, hearthFront + .12);
   fireplace.add(fireLight);
-  const litFireIntensity = fireLight.intensity;
-  let fireIntensity = litFireIntensity;
+  const fireIntensity = fireLight.intensity;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const sofa = new T.Group();
@@ -747,18 +746,10 @@ export function buildRoom(scene) {
   scene.add(candleLight);
   floorLamp.add(lampLight);
 
-  const roomLights = [lampLight, candleLight].map((light) => ({ light, intensity: light.intensity }));
-
   return {
     foliageMaterial,
     seating,
     seatingBounds,
-    setLit(lit) {
-      for (const { light, intensity } of roomLights) light.intensity = lit ? intensity : 0;
-      fireIntensity = lit ? litFireIntensity : .40;
-      shade.emissiveIntensity = lit ? .32 : 0;
-      flame.emissiveIntensity = lit ? 1.7 : 0;
-    },
     animate(timeMs) {
       const seconds = timeMs / 1000;
       const motion = reducedMotion.matches ? 0 : 1;
