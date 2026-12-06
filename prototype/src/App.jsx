@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import * as T from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -23,7 +23,8 @@ let topper=register(createDecoration('topper'),new T.Vector3(-.9,5.15,0));
 const bulbMat=new T.MeshStandardMaterial({color:'#fff3d2',emissive:'#ffda9a',emissiveIntensity:5});for(let i=0;i<280;i++){const y=.4+i/280*4.6,a=i*.48,rr=1.52*(1-(y-.4)/4.95);const bulb=mesh(new T.SphereGeometry(.026,6,6),bulbMat,Math.cos(a)*rr,y,Math.sin(a)*rr,tree);bulb.castShadow=false;}
 const roomAmbient=new T.AmbientLight('#e2e7ed',1.8);s.add(roomAmbient);const sun=new T.DirectionalLight('#fff1d9',2);sun.position.set(-3,8,7);sun.shadow.radius=5;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:9,bottom:-8});sun.shadow.normalBias=.035;s.add(sun);const glow=new T.PointLight('#ffcf83',1.5,7,2);glow.position.set(-.8,2,1);s.add(glow);
 for(let i=0;i<7;i++){const w=.3+rand()*.35,h=.25+rand()*.4,x=-2.4+rand()*2.3,z=.6+rand()*1.3;box(w,h,w,i%2?pearl:gold,x,h/2+.05,z);box(w+.01,.04,.045,trim,x,h+.06,z);box(.045,h+.02,w+.01,trim,x,h/2+.05,z);}for(let i=0;i<3;i++)mesh(new T.SphereGeometry(.28+i*.055,28,20),[pearl,gold,silver][i],-.6+i*.62,.33,1.45);
-const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.32,.45,1.15);composer.addPass(bloom);let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};const ro=new ResizeObserver(resize);ro.observe(el);r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
+const mobileLayout=window.matchMedia('(max-width: 800px)');
+const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.32,.45,1.15);composer.addPass(bloom);let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};const ro=new ResizeObserver(resize);ro.observe(el);mobileLayout.addEventListener('change',resize);r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
 
 // Raycast a continuous canopy so tiny gaps between needles do not reject placement.
 const canopy=new T.Mesh(new T.ConeGeometry(1.58,4.6,64),new T.MeshBasicMaterial({visible:false}));canopy.position.y=2.7;tree.add(canopy);
@@ -57,5 +58,133 @@ function leave(){if(preview)preview.visible=false;}
 function cancel(){down=null;}
 function key(e){if(e.key==='Escape'){clearPicked();if(selected!==null){choose(null);onCancel();}}}
 r.domElement.addEventListener('pointermove',move);r.domElement.addEventListener('pointerdown',press);r.domElement.addEventListener('pointerup',release);r.domElement.addEventListener('pointerleave',leave);r.domElement.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key);
-api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1.8:.12;sun.intensity=v?2:0;s.background.set(v?'#b1aa9e':'#171d29');r.shadowMap.needsUpdate=true;},reset:()=>{c.position.set(6.7,4.7,9.5);ctrl.target.set(-.4,2.5,0);},save:()=>{r.render(s,c);let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0&&(width!==lastWidth||height!==lastHeight)){lastWidth=width;lastHeight=height;r.setSize(width,height,false);composer.setSize(width,height);c.aspect=width/height;c.updateProjectionMatrix();}}ctrl.update();composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);canopy.material.dispose();ctrl.dispose();s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
-export function App(){const sheetGesture=useRef(null),suppressHandleClick=useRef(false);const [panelOpen,setPanelOpen]=useState(true);const api=useRef(),[category,setCategory]=useState('tree'),[selections,setSelections]=useState({tree:'ball-gold',lights:'led',window:'snowflake',gifts:'gift-round'}),[placing,setPlacing]=useState(false),[selectedOrnament,setSelectedOrnament]=useState(false),[lit,setLit]=useState(true),[toast,setToast]=useState('');const type=selections[category],item=decorationById[type];function changeCategory(id){api.current.choose(null);setPlacing(false);setCategory(id);}function tabKey(e,index){let next;if(e.key==='ArrowRight')next=(index+1)%4;else if(e.key==='ArrowLeft')next=(index+3)%4;else if(e.key==='Home')next=0;else if(e.key==='End')next=3;else return;e.preventDefault();changeCategory(categories[next].id);document.getElementById('tab-'+categories[next].id).focus();}function notify(t){setToast(t);setTimeout(()=>setToast(''),3200);}function select(t){if(window.matchMedia('(max-width:800px)').matches)setPanelOpen(false);setSelections(v=>({...v,[category]:t}));setPlacing(true);api.current.choose(t);document.querySelector('.canvas-area').scrollIntoView({behavior:'smooth',block:'start'});}return <main className={lit?'':'room-dark'}><div className={'workspace '+(panelOpen?'':'panel-collapsed')}><section className="canvas-area"><Room api={api} onSelected={setSelectedOrnament} onPlaced={()=>{setPlacing(false);notify('원하는 위치에 장식을 달았어요');}} onCancel={()=>setPlacing(false)}/><button type="button" role="switch" aria-checked={lit} aria-label="방 조명" title={lit?'방 조명 끄기':'방 조명 켜기'} className={'light-toggle '+(lit?'is-on':'is-off')} onClick={()=>{setLit(!lit);api.current.light(!lit);notify(lit?'방 조명을 껐어요':'방 조명을 켰어요');}}><svg viewBox="-3 -4 38 36" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path className="bulb-glass" d="M11 20c0-3-4-4-4-9a9 9 0 0 1 18 0c0 5-4 6-4 9v2H11z"/><path d="M12 26h8m-6 3h4m-2-7v-7m-3-2 3 2 3-2"/><g className="bulb-rays"><path d="M16 0v-2M3 3l-2-2m28 2 2-2M3 13H0m29 0h3"/></g></svg></button>{placing&&<div className="placement-hint" role="status">{item.target==='topper'?'트리를 누르면 꼭대기에 별을 달아요':(item.target==='window'?'창문':item.target==='floor'?'바닥':'트리')+'의 원하는 위치를 눌러주세요'}<button onClick={()=>{api.current.choose(null);setPlacing(false);}}>취소</button></div>}{selectedOrnament&&!placing&&<div className="placement-hint">선택한 장식<button className="delete-ornament" onClick={()=>{if(api.current.removePicked())notify('장식을 삭제했어요');}}>삭제</button><button onClick={()=>api.current.clearPicked()}>취소</button></div>}{!panelOpen&&<button className="panel-expand" onClick={()=>setPanelOpen(true)} aria-expanded={false} aria-controls="decoration-panel">장식 패널 열기 <span>＋</span></button>}</section><aside id="decoration-panel" className={panelOpen?'sheet-open':'sheet-closed'}><button className="sheet-handle" aria-label={panelOpen?'장식 패널 접기':'장식 패널 펼치기'} aria-expanded={panelOpen} aria-controls="decoration-panel-body" onPointerDown={e=>{sheetGesture.current={y:e.clientY,id:e.pointerId};suppressHandleClick.current=false;e.currentTarget.setPointerCapture(e.pointerId);}} onPointerUp={e=>{const g=sheetGesture.current;sheetGesture.current=null;if(!g||g.id!==e.pointerId)return;const delta=e.clientY-g.y;if(Math.abs(delta)>28){setPanelOpen(delta<0);suppressHandleClick.current=true;}}} onPointerCancel={()=>{sheetGesture.current=null;}} onClick={()=>{if(suppressHandleClick.current){suppressHandleClick.current=false;return;}setPanelOpen(v=>!v);}}><span className="sheet-grip"/><span className="sheet-handle-label">{panelOpen?'아래로 내려 접기':'장식 고르기 · 위로 펼치기'}</span></button><div id="decoration-panel-body" className="panel-body" inert={!panelOpen}><div className="category-tabs" role="tablist" aria-label="장식 종류">{categories.map((tab,i)=><button key={tab.id} id={'tab-'+tab.id} role="tab" aria-selected={category===tab.id} aria-controls={'panel-'+tab.id} tabIndex={category===tab.id?0:-1} onKeyDown={e=>tabKey(e,i)} onClick={()=>changeCategory(tab.id)}>{tab.name}</button>)}</div><div id={'panel-'+category} role="tabpanel" aria-labelledby={'tab-'+category} className="decoration-list"><p className="category-description">{category==='tree'?'트리에 특별한 표정을 더해보세요':category==='lights'?'반짝이는 빛으로 겨울을 밝혀보세요':category==='window'?'창가에 겨울의 설렘을 걸어보세요':'트리 아래에 마음을 담아 놓아보세요'}</p><div className="choices">{decorations.filter(d=>d.category===category).map(d=><button key={d.id} className={'choice '+(type===d.id?'selected':'')} onClick={()=>select(d.id)} aria-pressed={type===d.id}><DecorationIcon item={d}/><span>{d.name}{d.detail&&<small>{d.detail}</small>}</span></button>)}</div></div></div></aside></div>{toast&&<div className="toast" role="status">{toast}</div>}</main>;}
+api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1.8:.12;sun.intensity=v?2:0;s.background.set(v?'#b1aa9e':'#171d29');r.shadowMap.needsUpdate=true;},reset:()=>{c.position.set(6.7,4.7,9.5);ctrl.target.set(-.4,2.5,0);},save:()=>{r.render(s,c);let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
+  if(width!==lastWidth||height!==lastHeight){
+    lastWidth=width;lastHeight=height;
+    r.setSize(width,height,false);composer.setSize(width,height);
+  }
+  c.aspect=width/height;
+  // Keep a wider view of the tree base and window when the canvas is narrow.
+  c.zoom=mobileLayout.matches?Math.min(.86,c.aspect/.83):1;
+  c.updateProjectionMatrix();
+}}ctrl.update();composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',resize);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);canopy.material.dispose();ctrl.dispose();s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
+export function App(){
+  const api=useRef();
+  const choices=useRef();
+  const placementCancel=useRef();
+  const lastChoice=useRef(null);
+  const [category,setCategory]=useState('tree');
+  const [selections,setSelections]=useState({tree:'ball-gold',lights:'led',window:'snowflake',gifts:'gift-round'});
+  const [placing,setPlacing]=useState(false);
+  const [selectedOrnament,setSelectedOrnament]=useState(false);
+  const [lit,setLit]=useState(true);
+  const [toast,setToast]=useState('');
+  const type=selections[category];
+  const item=decorationById[type];
+  const placementText=item.target==='topper'
+    ? '트리를 누르면 꼭대기에 별을 달아요'
+    : ({window:'창문',floor:'바닥',tree:'트리'}[item.target])+'의 원하는 위치를 눌러주세요';
+
+  useLayoutEffect(()=>{
+    const choice=lastChoice.current;
+    if(!choice)return;
+    if(placing){
+      if(choice.focused && placementCancel.current.getClientRects().length){
+        placementCancel.current.focus({preventScroll:true});
+      }
+      return;
+    }
+    lastChoice.current=null;
+    if(choice.list!==choices.current)return;
+    if(choice.focused && document.activeElement===document.body){
+      choice.button.focus({preventScroll:true});
+    }
+    choices.current.scrollLeft=choice.scrollLeft;
+  },[placing]);
+
+  function changeCategory(id){
+    lastChoice.current=null;
+    api.current.choose(null);
+    setPlacing(false);
+    setCategory(id);
+  }
+
+  function tabKey(e,index){
+    let next;
+    if(e.key==='ArrowRight')next=(index+1)%categories.length;
+    else if(e.key==='ArrowLeft')next=(index+categories.length-1)%categories.length;
+    else if(e.key==='Home')next=0;
+    else if(e.key==='End')next=categories.length-1;
+    else return;
+    e.preventDefault();
+    changeCategory(categories[next].id);
+    document.getElementById('tab-'+categories[next].id).focus();
+  }
+
+  function notify(t){
+    setToast(t);
+    setTimeout(()=>setToast(''),3200);
+  }
+
+  function select(id,button){
+    lastChoice.current={
+      button,
+      list:choices.current,
+      scrollLeft:choices.current.scrollLeft,
+      focused:document.activeElement===button,
+    };
+    setSelections(v=>({...v,[category]:id}));
+    setPlacing(true);
+    api.current.choose(id);
+  }
+
+  function cancelPlacement(){
+    api.current.choose(null);
+    setPlacing(false);
+  }
+
+  return <main className={lit?'':'room-dark'}>
+    <div className="workspace" data-placing={placing}>
+      <section className="canvas-area">
+        <Room api={api} onSelected={setSelectedOrnament} onPlaced={()=>{setPlacing(false);notify('원하는 위치에 장식을 달았어요');}} onCancel={()=>setPlacing(false)}/>
+        <button type="button" role="switch" aria-checked={lit} aria-label="방 조명" title={lit?'방 조명 끄기':'방 조명 켜기'} className={'light-toggle '+(lit?'is-on':'is-off')} onClick={()=>{setLit(!lit);api.current.light(!lit);notify(lit?'방 조명을 껐어요':'방 조명을 켰어요');}}><svg viewBox="-3 -4 38 36" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path className="bulb-glass" d="M11 20c0-3-4-4-4-9a9 9 0 0 1 18 0c0 5-4 6-4 9v2H11z"/><path d="M12 26h8m-6 3h4m-2-7v-7m-3-2 3 2 3-2"/><g className="bulb-rays"><path d="M16 0v-2M3 3l-2-2m28 2 2-2M3 13H0m29 0h3"/></g></svg></button>
+        {placing&&<div className="placement-hint desktop-placement">
+          <span role="status">{placementText}</span>
+          <button onClick={cancelPlacement}>취소</button>
+        </div>}
+        {selectedOrnament&&!placing&&<div className="placement-hint">
+          선택한 장식
+          <button className="delete-ornament" onClick={()=>{if(api.current.removePicked())notify('장식을 삭제했어요');}}>삭제</button>
+          <button onClick={()=>api.current.clearPicked()}>취소</button>
+        </div>}
+      </section>
+      <aside id="decoration-panel">
+        <div className="panel-body">
+          <div className="category-tabs" role="tablist" aria-label="장식 종류">
+            {categories.map((tab,i)=><button key={tab.id} id={'tab-'+tab.id} role="tab"
+              aria-selected={category===tab.id} aria-controls={'panel-'+tab.id} tabIndex={category===tab.id?0:-1}
+              onKeyDown={e=>tabKey(e,i)} onClick={()=>changeCategory(tab.id)}>{tab.name}</button>)}
+          </div>
+          <div id={'panel-'+category} role="tabpanel" aria-labelledby={'tab-'+category} className="decoration-list">
+            <div className="choices" key={category} ref={choices}>
+              {decorations.filter(d=>d.category===category).map(d=><button key={d.id}
+                className={'choice '+(type===d.id?'selected':'')} onClick={e=>select(d.id,e.currentTarget)} aria-pressed={type===d.id}>
+                <DecorationIcon item={d}/>
+                <span>{d.name}{d.detail&&<small>{d.detail}</small>}</span>
+              </button>)}
+            </div>
+          </div>
+        </div>
+        {placing&&<div className="mobile-placement">
+          <DecorationIcon item={item}/>
+          <div className="placement-copy" role="status">
+            <strong>{item.name}</strong>
+            <span>{placementText}</span>
+          </div>
+          <button ref={placementCancel} onClick={cancelPlacement}>취소</button>
+        </div>}
+      </aside>
+    </div>
+    {toast&&<div className="toast" role="status">{toast}</div>}
+  </main>;
+}
