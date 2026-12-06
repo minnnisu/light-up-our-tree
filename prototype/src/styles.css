@@ -1,5 +1,5 @@
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
-:root{font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#202824;background:#f7f8f7;font-synthesis:none;--accent:#247454;--muted:#7a827e;--line:#edf0ed}
+:root{font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#202824;background:#392116;font-synthesis:none;--accent:#247454;--muted:#7a827e;--line:#edf0ed}
 *{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid #82baa0;outline-offset:4px}button{transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}button:active{transform:scale(.98)}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100svh;background:linear-gradient(120deg,#e9dfd2,#b9aa96 62%,#d9cebd)}.canvas-area{position:relative;min-height:700px;overflow:hidden}.scene{position:absolute;inset:0}.scene canvas{display:block;touch-action:none}
 aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[hidden]{display:none}
@@ -33,6 +33,7 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
 .choice small{display:block;color:#59665d;font-size:10px;font-weight:400;margin-top:3px}
 @media(min-width:801px){aside{height:100svh;overflow-y:auto}}
 @media(max-width:800px){
+  html{overscroll-behavior-y:none}
   .workspace{
     grid-template-columns:minmax(0,1fr);
     grid-template-rows:minmax(0,1fr) auto;
@@ -76,74 +77,46 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
     border:0;border-radius:10px;background:#ffffff80;color:#33453a;
   }
   .toast{
-    top:calc(82px + env(safe-area-inset-top));bottom:auto;left:auto;right:16px;
+    top:calc(82px + env(safe-area-inset-top));bottom:auto;left:auto;right:max(16px,env(safe-area-inset-right));
     transform:none;max-width:calc(100% - 94px);padding:12px 16px;
   }
 }
 
-/* Lighting stays in the scene header, independent of the decoration sheet. */
-.room-light-controls{
-  position:absolute;z-index:2;top:24px;left:24px;
-  display:flex;align-items:stretch;gap:8px;
-  max-width:calc(100% - 48px);
-}
-.light-toggle{flex:none;display:grid;place-items:center;width:56px;height:56px;padding:12px;border:1px solid #ffffff70;border-radius:18px;background:#ffffff45;color:#fdf6df;box-shadow:0 4px 18px #26301b14;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .18s,color .18s,box-shadow .18s}
-.light-toggle svg{width:30px;height:30px;overflow:visible}
-.light-toggle.is-on{background:#fff4d65c;color:#795b21;box-shadow:0 4px 20px #e6bb5526}
-.light-toggle.is-on .bulb-glass{fill:#ffe7a080}
-.light-toggle.is-off{background:#ffffff30;color:#3e4943}
-.light-toggle.is-off .bulb-rays{opacity:0}
-.light-toggle:hover{background:#ffffff80}
-@media(max-width:800px){
-  .room-light-controls{top:calc(16px + env(safe-area-inset-top));left:16px;max-width:calc(100% - 32px)}
-  .light-toggle{width:52px;height:52px;border-radius:16px}
-}
-
 /* Cream inventory surfaces for the softly lit room. */
 main{
-  --panel:#fff4e0ef;
-  --panel-solid:#fff4da;
-  --panel-border:#b295665e;
-  --ink:#3e3427;
-  --secondary-ink:#625143;
-  --control:#fdf9eea8;
-  --control-hover:#fffdf7;
-  --selected-bg:#e1eddb;
-  --selected-border:#52785d;
-  --selected-ink:#2b553e;
+  --panel:#f1e2c7d9;
+  --panel-border:#a783526e;
+  --ink:#32271c;
+  --secondary-ink:#514032;
+  --control:#f7ead3b8;
+  --control-hover:#f9edd9;
+  --focus-ink:#2b553e;
   color:var(--ink);
 }
-main.room-dark{
-  --panel:#121310e8;
-  --panel-solid:#151613;
-  --panel-border:#aba58a45;
-  --ink:#f4f0e5;
-  --secondary-ink:#cac4b3;
-  --control:#e4dfbe13;
-  --control-hover:#e4dfbe24;
-  --selected-bg:#caa96f2e;
-  --selected-border:#cba973;
-  --selected-ink:#f7deb4;
-}
 main .workspace{background:#e9dbb8}
-main.room-dark .workspace{background:#151613}
-main button:focus-visible{outline-color:var(--selected-ink);outline-offset:2px}
+main button:focus-visible{outline-color:var(--focus-ink);outline-offset:2px}
 main #decoration-panel{
+  --selected-bg:#cda77b;
+  --selected-border:#795433;
+  --selected-ink:#3e2919;
+  --focus-ink:var(--selected-ink);
   padding:14px;
   background:var(--panel);
   border:1px solid var(--panel-border);
   border-radius:20px;
   color:var(--ink);
   box-shadow:0 14px 32px #392b2229;
+  backdrop-filter:blur(10px);
 }
+/* Keep the catalog measurable so mobile framing stays fixed in view mode. */
+main .workspace[data-viewing=true] #decoration-panel{visibility:hidden}
 main .category-tabs{background:#765e471e}
-main.room-dark .category-tabs{background:#0e090638}
 main .category-tabs button{color:var(--secondary-ink)}
 main .category-tabs button:hover{background:var(--control);color:var(--ink)}
 main .category-tabs button[aria-selected=true]{
   background:var(--selected-bg);
   color:var(--selected-ink);
-  box-shadow:inset 0 0 0 1px var(--panel-border);
+  box-shadow:inset 0 0 0 1px var(--selected-border);
 }
 main .choice{background:var(--control);border-color:transparent;color:var(--ink)}
 main .choice:hover{background:var(--control-hover)}
@@ -164,10 +137,18 @@ main .placement-hint button,main .mobile-placement button{
   color:var(--ink);
   background:var(--control-hover);
 }
-main .light-toggle{border-color:var(--panel-border);background:var(--panel);color:var(--selected-ink)}
-main .light-toggle.is-off{color:var(--secondary-ink)}
-main .light-toggle:hover{background:var(--panel-solid)}
+.view-toggle{
+  position:absolute;z-index:2;top:24px;right:24px;
+  min-height:44px;padding:0 13px;
+  border:1px solid var(--panel-border);border-radius:14px;
+  background:var(--panel);color:var(--ink);
+  font-size:12px;font-weight:600;
+  backdrop-filter:blur(10px);
+}
+.view-toggle:hover{background:var(--control-hover)}
 .brightness-control{
+  position:absolute;z-index:2;top:24px;left:24px;
+  max-width:calc(100% - 48px);
   display:flex;flex-direction:column;justify-content:center;
   width:154px;min-width:0;
   padding:6px 12px 3px;
@@ -179,15 +160,13 @@ main .light-toggle:hover{background:var(--panel-solid)}
 .brightness-control input{
   display:block;
   width:100%;min-width:0;height:30px;margin:0;
-  accent-color:var(--selected-border);
+  accent-color:#52785d;
   cursor:pointer;
 }
 .brightness-control input:focus-visible{
-  outline:2px solid var(--selected-ink);
+  outline:2px solid var(--focus-ink);
   outline-offset:2px;border-radius:8px;
 }
-.brightness-control:has(input:disabled){color:var(--secondary-ink)}
-.brightness-control input:disabled{cursor:default;opacity:.58}
 
 @media(min-width:801px){
   main .workspace{position:relative;grid-template-columns:minmax(0,1fr)}
@@ -198,11 +177,11 @@ main .light-toggle:hover{background:var(--panel-solid)}
     bottom:clamp(20px,5vh,54px);
     width:clamp(250px,29vw,390px);
     height:auto;
-    backdrop-filter:blur(14px);
   }
   main .placement-hint{left:clamp(24px,3vw,48px);transform:none}
 }
 @media(max-width:800px){
-  main #decoration-panel{background:var(--panel-solid);padding:10px 14px 8px}
-  main .placement-hint,main .toast{background:var(--panel-solid)}
+  .brightness-control{top:calc(16px + env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));max-width:calc(100% - 32px)}
+  .view-toggle{top:calc(16px + env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right))}
+  main #decoration-panel{padding:10px 14px 8px}
 }
