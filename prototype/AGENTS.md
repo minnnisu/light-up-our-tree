@@ -21,3 +21,7 @@ Graphics art direction: follow the December 2026 graphics brief. Build an origin
 Tree art direction: use six rounded, overlapping foliage tiers, scattered patches of snow, individually readable ornaments, and a muted-gold fringed garland. Keep the tree surface and each attachment aligned with the same canopy profile. Reduce the visual density of ornaments and bulbs so that the silhouette reads at mobile size.
 
 Keep the low brick fireplace, four cream-cuffed stockings (diagonal plaid, cream with colored dots, red with holly, dark green), and the blue snowy night window. Keep the bare mountain ridges responsive to the camera angle. Let the fireplace, lamp, and candles warm nearby surfaces gently. Use quiet wood grain and woven fabric details so the main shapes read first.
+
+Wall finish: use warm red-brown brick with light tan mortar and staggered courses at the same scale on both walls.
+Floor finish: use dark red-brown wood planks with subtle grain.
+Cabinet finish: use warm medium-dark brown wood with subtle grain.

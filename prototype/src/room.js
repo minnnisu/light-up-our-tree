@@ -71,14 +71,14 @@ export function buildRoom(scene) {
   }
 
   const flooring = makeTexture(768, 768, (ctx) => {
-    ctx.fillStyle = '#ad8868';
+    ctx.fillStyle = '#54372b';
     ctx.fillRect(0, 0, 768, 768);
     for (let row = 0; row < 12; row++) {
       const y = row * 64;
       for (let col = -1; col < 3; col++) {
         const x = col * 256 + (row % 3) * 85;
-        const hue = 15 + random() * 3;
-        const tone = 66 + random() * 4;
+        const hue = 12 + random() * 5;
+        const tone = 30 + random() * 5;
         const stain = ctx.createLinearGradient(x, y, x + 84, y + 64);
         stain.addColorStop(0, `hsl(${hue} 42% ${tone + .8}%)`);
         stain.addColorStop(.46, `hsl(${hue} 42% ${tone + 1.7}%)`);
@@ -216,9 +216,17 @@ export function buildRoom(scene) {
   const fabric = material({ map: repeat(plaid, 3, 2), bumpMap: repeat(weave, 5, 4), bumpScale: .001, roughness: .98 });
   const floor = pane(20, 16, texturedSurface(repeat(flooring, 2.5, 2.3), 0, { roughness: .86 }), 0, -.061, 2);
   floor.rotation.x = -Math.PI / 2;
-  const plaster = material({ color: '#eee0c4', roughness: 1 });
-  pane(20, 13, plaster, 2, 6.44, -2.62);
-  pane(14, 13, plaster, -5.2, 6.44, 4.38).rotation.y = Math.PI / 2;
+  const wallHeight = 13;
+  const brickWidth = 1.16;
+  const brickHeight = .43;
+  function brickWall(width, x, z) {
+    const texture = repeat(brick, width / (4 * brickWidth), wallHeight / (8 * brickHeight));
+    // The pale mortar is brighter than the clay, so invert the bump to recess it.
+    const surface = material({ map: texture, bumpMap: texture, bumpScale: -.013, color: '#e6c6a9', roughness: 1 });
+    return pane(width, wallHeight, surface, x, 6.44, z);
+  }
+  brickWall(20, 2, -2.62);
+  brickWall(14, -5.2, 4.38).rotation.y = Math.PI / 2;
   box(20, .17, .13, walnut, 2, .04, -2.56);
   box(.13, .17, 14, walnut, -5.14, .04, 4.38);
 
@@ -366,14 +374,16 @@ export function buildRoom(scene) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // Turn this assembly toward the tree along the left wall.
+  const cabinetBody = texturedSurface(woodGrain, 0, { color: '#a07954', roughness: .84 });
+  const cabinetTrim = texturedSurface(woodGrain, 0, { color: '#b08a65', roughness: .83 });
   const cabinet = new T.Group();
   cabinet.rotation.y = Math.PI / 2;
   cabinet.position.set(-2.55, 0, -2.94);
   scene.add(cabinet);
-  rounded(1.95, 1.05, .72, walnut, -3.66, .55, -2.2, cabinet).castShadow = true;
-  rounded(2.08, .12, .8, edging, -3.66, 1.12, -2.2, cabinet);
+  rounded(1.95, 1.05, .72, cabinetBody, -3.66, .55, -2.2, cabinet).castShadow = true;
+  rounded(2.08, .12, .8, cabinetTrim, -3.66, 1.12, -2.2, cabinet);
   for (const y of [.35, .65, .95]) {
-    rounded(1.78, .245, .05, edging, -3.66, y, -1.82, cabinet);
+    rounded(1.78, .245, .05, cabinetTrim, -3.66, y, -1.82, cabinet);
     rounded(.29, .09, .10, brass, -3.66, y, -1.77, cabinet);
   }
   const lampX = -3.78;
