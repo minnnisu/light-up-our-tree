@@ -80,7 +80,21 @@ for(const [id,x,z,rotation] of gifts){
 }
 let topper=register(createDecoration('topper'),new T.Vector3(-.9,5.15,0));
 const bulbPalette=['#f4c95d','#d45c50','#68a76d','#7195d2'].map(color=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.65,roughness:.45}));for(let i=0;i<190;i++){const y=.4+i/190*4.6,a=i*.69,rr=1.52*(1-(y-.4)/4.95);const bulb=mesh(new T.SphereGeometry(.024,8,6),bulbPalette[i%bulbPalette.length],Math.cos(a)*rr,y,Math.sin(a)*rr,tree);bulb.castShadow=false;}
-const roomAmbient=new T.HemisphereLight('#fff0dc','#c69c88',1.65);s.add(roomAmbient);const sun=new T.DirectionalLight('#ffe2c2',.94);sun.position.set(-4,6,5);sun.shadow.radius=4;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:9,bottom:-8});sun.shadow.normalBias=.045;s.add(sun);const glow=new T.PointLight('#ffcb94',.48,8,2);glow.position.set(-.8,2,2.5);s.add(glow);
+const roomAmbient = new T.HemisphereLight('#fff0dc', '#94716a', .98);
+const keyLight = new T.SpotLight('#ffe0bc', 61, 22, .56, .84, 2);
+keyLight.position.set(-3.4, 6.1, 6.2);
+keyLight.target.position.set(-.85, 2.18, 0);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 2;
+keyLight.shadow.camera.far = 22;
+keyLight.shadow.radius = 4;
+keyLight.shadow.normalBias = .035;
+const treeGlow = new T.PointLight('#ffcb94', .48, 8, 2);
+treeGlow.position.set(-.8, 2, 2.5);
+s.add(roomAmbient, keyLight, keyLight.target, treeGlow);
+const litAmbient = roomAmbient.intensity;
+const litKey = keyLight.intensity;
 const mobileLayout=window.matchMedia('(max-width: 800px)');
 const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.19,.78,1.06);composer.addPass(bloom);composer.addPass(new OutputPass());let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};const ro=new ResizeObserver(resize);ro.observe(el);ro.observe(catalog.current);mobileLayout.addEventListener('change',resize);r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
 
@@ -117,7 +131,7 @@ function leave(){if(preview)preview.visible=false;}
 function cancel(){down=null;}
 function key(e){if(e.key==='Escape'){clearPicked();if(selected!==null){choose(null);onCancel();}}}
 r.domElement.addEventListener('pointermove',move);r.domElement.addEventListener('pointerdown',press);r.domElement.addEventListener('pointerup',release);r.domElement.addEventListener('pointerleave',leave);r.domElement.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key);
-api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1.65:.28;sun.intensity=v?.94:0;room.setLit(v);s.background.set(v?'#362220':'#171d29');r.shadowMap.needsUpdate=true;},reset:()=>{c.position.set(5.15,4.45,10.8);ctrl.target.set(.10,2.58,0);},save:()=>{composer.render();let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(time=performance.now()){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
+api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?litAmbient:.28;keyLight.intensity=v?litKey:0;room.setLit(v);s.background.set(v?'#362220':'#171d29');r.shadowMap.needsUpdate=true;},reset:()=>{c.position.set(5.15,4.45,10.8);ctrl.target.set(.10,2.58,0);},save:()=>{composer.render();let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(time=performance.now()){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
   if(width!==lastWidth||height!==lastHeight){
     lastWidth=width;lastHeight=height;
     r.setSize(width,height,false);composer.setSize(width,height);
@@ -136,7 +150,7 @@ api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1
     c.zoom=1;
     c.clearViewOffset();
   }
-}}ctrl.update();room.animate(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',resize);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);canopy.material.dispose();ctrl.dispose();room.dispose();foliage.dispose();tufts.dispose();snowTips.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
+}}ctrl.update();room.animate(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',resize);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);canopy.material.dispose();ctrl.dispose();keyLight.dispose();room.dispose();foliage.dispose();tufts.dispose();snowTips.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
 export function App(){
   const api=useRef();
   const catalog=useRef();

@@ -29,3 +29,5 @@ Use diffuse warm lighting with restrained glow around the bulbs, candles, and he
 Hang four cream-cuffed stockings on the left wall in this order: diagonal plaid, cream with colored dots, red with holly, and dark green.
 
 Keep the room stylized like a handcrafted miniature. Use rounded, visibly layered tree foliage and softly rounded gift boxes. Keep wall and floor detail muted and let fabric patterns and warm, diffuse light carry the scene.
+
+Keep the room fill subdued so corners and areas outside the local light pools read darker. Preserve soft transitions around the warmly lit tree, lamp and fireplace.
