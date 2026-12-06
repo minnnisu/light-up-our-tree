@@ -11,6 +11,9 @@ export const decorations = [
   { id: 'ball-gold', category: 'tree', name: '샴페인 골드', detail: '볼 오너먼트', target: 'tree', color: '#b49b66' },
   { id: 'ball-pearl', category: 'tree', name: '스노우 펄', detail: '볼 오너먼트', target: 'tree', color: '#e5e0d5' },
   { id: 'ball-silver', category: 'tree', name: '실버 글라스', detail: '볼 오너먼트', target: 'tree', color: '#a7afac' },
+  { id: 'ball-red', category: 'tree', name: '크랜베리 레드', detail: '볼 오너먼트', target: 'tree', color: '#bd5148' },
+  { id: 'ball-green', category: 'tree', name: '포레스트 그린', detail: '볼 오너먼트', target: 'tree', color: '#39734a' },
+  { id: 'garland', category: 'tree', name: '골드 가랜드', detail: '트리 둘레 장식', target: 'tree', color: '#c6aa6d' },
   { id: 'ribbon', category: 'tree', name: '리본', target: 'tree', color: '#a23f42' },
   { id: 'pinecone', category: 'tree', name: '솔방울', target: 'tree', color: '#826044' },
   { id: 'topper', category: 'tree', name: '별 모양 꼭대기 장식', target: 'topper', color: '#b49b66' },
@@ -25,10 +28,10 @@ export const decorations = [
   { id: 'gift-rectangle', category: 'gifts', name: '직사각형 선물 박스', target: 'floor', color: '#b49b66' },
 ];
 export const decorationById = Object.fromEntries(decorations.map(item => [item.id, item]));
-export function starGeometry(radius = .32) {
+export function starGeometry(radius = .32, innerRatio = .44) {
   const shape = new T.Shape();
   for (let i = 0; i < 10; i++) {
-    const angle = i * Math.PI / 5 + Math.PI / 2, r = radius * (i % 2 ? .44 : 1);
+    const angle = i * Math.PI / 5 + Math.PI / 2, r = radius * (i % 2 ? innerRatio : 1);
     shape[i ? 'lineTo' : 'moveTo'](Math.cos(angle) * r, Math.sin(angle) * r);
   }
   shape.closePath();
@@ -41,11 +44,20 @@ export function createDecoration(id, lit = true) {
   group.userData.decorationId = id;
   const material = (color, metalness = .15) => new T.MeshStandardMaterial({ color, metalness, roughness: .4 });
   const main = material(item.color, id.startsWith('ball-') || id === 'topper' ? .75 : .15);
-  const gold = material('#c6aa6d', .65), white = material('#f0e9da');
+  if(id.startsWith('ball-')) { main.metalness=.24; main.roughness=.27; }
+  if(id==='topper') { main.metalness=.42; main.roughness=.32; }
+  const gold = material('#c6aa6d', .38), white = material('#f0e9da');
   const wire = material('#71684c');
   const luminous = material(lit ? '#fff0be' : '#817c71');
-  luminous.emissive.set('#ffda9a'); luminous.emissiveIntensity = lit ? 5 : 0;
+  luminous.emissive.set('#ffda9a'); luminous.emissiveIntensity = lit ? 1.35 : 0;
   luminous.userData.decorationLight = true;
+  const ledMaterials = id === 'led' ? ['#f4c542', '#cf4036', '#3eaa5a', '#527dd1'].map(color => {
+    const mat = material(color, 0);
+    mat.emissive.set(color);
+    mat.emissiveIntensity = lit ? 1.45 : 0;
+    mat.userData.decorationLight = true;
+    return mat;
+  }) : [];
   const mesh = (geometry, mat, x = 0, y = 0, z = 0) => {
     const m = new T.Mesh(geometry, mat); m.position.set(x, y, z);
     m.castShadow = m.receiveShadow = true; group.add(m); return m;
@@ -87,6 +99,19 @@ export function createDecoration(id, lit = true) {
   } else if (id.startsWith('ball-')) {
     mesh(new T.SphereGeometry(.19, 24, 18), main);
     mesh(new T.CylinderGeometry(.04,.04,.05,8), gold,0,.22);
+  } else if (id === 'garland') {
+    const points = [];
+    for (let i = 0; i <= 360; i++) {
+      const t = i / 360, y = .42 + t * 4.58;
+      const radius = 1.52 * (1 - t) + .035;
+      const angle = t * Math.PI * 2 * 7;
+      points.push([Math.cos(angle) * radius, y, Math.sin(angle) * radius]);
+      if (i % 8 === 0 && i < 360) {
+        const bead = mesh(new T.SphereGeometry(.021, 8, 6), gold, Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+        bead.castShadow = false;
+      }
+    }
+    line(points, gold, .016);
   } else if (id === 'ribbon') {
     for (const sign of [-1,1]) {
       const loop = mesh(new T.TorusGeometry(.14,.055,8,24),main,sign*.15,.03); loop.scale.set(1.2,.75,.55); loop.rotation.z=sign*.35;
@@ -101,7 +126,7 @@ export function createDecoration(id, lit = true) {
       scale.scale.set(1,.45,1);scale.rotation.z=Math.cos(a)*.3;
     }
   } else if (['topper','paper-star','star-light'].includes(id)) {
-    mesh(starGeometry(id==='topper'?.36:.32),id==='star-light'?luminous:main);
+    mesh(starGeometry(id==='topper'?.19:.32,id==='topper'?.24:.44),id==='star-light'?luminous:main);
     if(id!=='topper') line([[0,.32,0],[0,.65,0]],white,.006);
   } else if (id === 'snowflake') {
     for(let i=0;i<6;i++) {
@@ -117,7 +142,8 @@ export function createDecoration(id, lit = true) {
     mesh(new T.CylinderGeometry(.035,.035,.04,8),gold,0,-.47);
   } else if (id === 'led') {
     const points=[];
-    for(let i=0;i<=60;i++) {const x=(i/60-.5)*1.15,y=-.12*Math.cos(x*Math.PI/1.15);points.push([x,y,.03]);if(i%5===0)bulb(x,y,.03);}
+    let bulbIndex = 0;
+    for(let i=0;i<=60;i++) {const x=(i/60-.5)*1.15,y=-.12*Math.cos(x*Math.PI/1.15);points.push([x,y,.03]);if(i%5===0){const b=mesh(new T.SphereGeometry(.026,8,6),ledMaterials[bulbIndex++%ledMaterials.length],x,y,.03);b.castShadow=false;}}
     line(points);
   } else if (id === 'curtain') {
     line([[-.65,0,0],[.65,0,0]]);
@@ -136,7 +162,7 @@ export function createDecoration(id, lit = true) {
   }
   // Dispose unused materials as well as those attached to meshes.
   const used=new Set(group.children.map(child=>child.material));
-  for(const mat of [main,gold,white,wire,luminous]) if(!used.has(mat))mat.dispose();
+  for(const mat of [main,gold,white,wire,luminous,...ledMaterials]) if(!used.has(mat))mat.dispose();
   return group;
 }
 export function disposeDecoration(group) {

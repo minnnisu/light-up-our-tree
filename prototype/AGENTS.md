@@ -15,3 +15,5 @@ Catalog UI preference: omit the “장식 고르기” heading, the separate “
 Lighting control refinement: use a compact translucent bulb icon toggle at the top of the scene, with no text card or slider. Clicking alternates the room ambient and main lighting on/off, keeping tree and decoration lights illuminated; distinguish the current state visually and expose it accessibly.
 
 Room lighting preference: use translucent surfaces on the desktop decoration panel and on the catalog tabs and cards. Use a solid background on the mobile catalog and placement bar so the floor pattern shows only outside their rounded corners. Use a near-black palette with readable light text when room lighting is off, and a light palette when it is on. Keep selection states visible in both.
+
+Tree art direction: keep the reference's warm, detailed, soft and cute feel. Prefer rounded layered foliage and scattered delicate snow over sharp branch shapes or long white streaks; use warm, diffuse light and softly reflective ornaments.
