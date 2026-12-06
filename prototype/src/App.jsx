@@ -86,12 +86,18 @@ if (!foliageOnly) {
     }
   }
 }
-const gifts=[
-  ['gift-square',-2.74,.28,.37],['gift-round',-2.49,1.03,-.2],
-  ['gift-rectangle',-1.92,1.45,.24],['gift-square',.38,.61,-.4],
+const gifts = [
+  ['gift-square', -2.95, .70, .23, 1.18],
+  ['gift-tall', .87, -.04, -.26, .94],
+  ['gift-round', -3.03, 1.51, -.20, .92],
+  ['gift-striped', -2.34, 1.73, .27, .92],
+  ['gift-rectangle', .46, .62, -.34, 1.05],
+  ['gift-striped', .12, 1.30, -.11, .79],
 ];
-for(const [id,x,z,rotation] of gifts){
-  register(createDecoration(id),new T.Vector3(x,-.055,z)).rotation.y=rotation;
+for (const [id, x, z, rotation, scale] of gifts) {
+  const gift = register(createDecoration(id), new T.Vector3(x, -.055, z));
+  gift.rotation.y = rotation;
+  gift.scale.setScalar(scale);
 }
 let topper = foliageOnly ? null : register(createDecoration('topper'), topperPosition);
 const bulbPalette = ['#fff1c6', '#ffcf80'].map(color =>

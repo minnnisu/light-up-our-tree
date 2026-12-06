@@ -26,3 +26,5 @@ Wall finish: use muted warm brown brick with beige mortar and staggered courses 
 Floor finish: use dark reddish-brown wood planks with subtle grain.
 Cabinet finish: use warm walnut-brown wood with subtle grain.
 Window trim: use warm cream. Fireplace finish: use terracotta brick with a dark wood mantel and a muted stone hearth.
+
+Gift art direction: cluster different parcel sizes and silhouettes beneath the tree. Use red, forest green, and warm ivory wrapping with dots, plaid, or stripes and contrasting ribbon.

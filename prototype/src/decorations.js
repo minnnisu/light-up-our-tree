@@ -25,11 +25,56 @@ export const decorations = [
   { id: 'snowflake', category: 'window', name: '눈송이 스티커', target: 'window', color: '#f1e6d1' },
   { id: 'paper-star', category: 'window', name: '종이 별', target: 'window', color: '#f1e6d1' },
   { id: 'hanging', category: 'window', name: '매달이 오너먼트', target: 'window', color: '#d5ae58' },
-  { id: 'gift-round', category: 'gifts', name: '원형 선물 박스', target: 'floor', color: '#a23f42' },
-  { id: 'gift-square', category: 'gifts', name: '정사각형 선물 박스', target: 'floor', color: '#627d68' },
-  { id: 'gift-rectangle', category: 'gifts', name: '직사각형 선물 박스', target: 'floor', color: '#d5ae58' },
+  { id: 'gift-round', category: 'gifts', name: '크림 원형 상자', target: 'floor', color: '#e9d5ae',
+    wrap: { size: [.64, .40, .64], round: true, lid: '#efe1c3', ribbon: '#9d252c' } },
+  { id: 'gift-square', category: 'gifts', name: '레드 도트 상자', target: 'floor', color: '#b92e30',
+    wrap: { size: [.77, .68, .71], pattern: 'dots', accent: '#db6250', lid: '#b92e30', ribbon: '#c5a059' } },
+  { id: 'gift-rectangle', category: 'gifts', name: '그린 체크 상자', target: 'floor', color: '#244638',
+    wrap: { size: [.83, .32, .52], pattern: 'plaid', accent: '#769271', lid: '#315440', ribbon: '#d1b67e' } },
+  { id: 'gift-striped', category: 'gifts', name: '레드 줄무늬 상자', target: 'floor', color: '#a92f35',
+    wrap: { size: [.48, .43, .46], pattern: 'stripes', accent: '#e47766', lid: '#bd4645', ribbon: '#e8cd8d' } },
+  { id: 'gift-tall', category: 'gifts', name: '아이보리 키 큰 상자', target: 'floor', color: '#e8d4a6',
+    wrap: { size: [.40, .88, .35], lid: '#f2e2bf', ribbon: '#416447' } },
 ];
 export const decorationById = Object.fromEntries(decorations.map(item => [item.id, item]));
+function wrappingTexture(color, { pattern, accent }) {
+  const size = 128;
+  const pixels = new Uint8Array(size * size * 4);
+  const paper = new T.Color(color).convertLinearToSRGB();
+  const ink = new T.Color(accent).convertLinearToSRGB();
+  const shade = new T.Color();
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const warp = x % 32;
+      const weft = y % 32;
+      const dotX = (x + (y < size / 2 ? 16 : 0)) % 32 - 16;
+      const dotY = y % 64 - 32;
+      let coverage;
+      if (pattern === 'dots') {
+        coverage = Math.min(1, Math.max(0, 8 - Math.hypot(dotX, dotY)));
+      } else if (pattern === 'plaid') {
+        coverage = .28 * (Number(warp < 9) + Number(weft < 9));
+        if (warp === 12 || weft === 12) coverage = .8;
+      } else {
+        coverage = x % 16 < 6 ? 1 : 0;
+      }
+
+      shade.copy(paper).lerp(ink, coverage);
+      pixels.set([shade.r * 255, shade.g * 255, shade.b * 255, 255], (y * size + x) * 4);
+    }
+  }
+
+  const texture = new T.DataTexture(pixels, size, size);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = T.LinearMipmapLinearFilter;
+  texture.magFilter = T.LinearFilter;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function starGeometry(radius = .32, innerRatio = .44, points = 5) {
   const shape = new T.Shape();
   for (let i = 0; i < points * 2; i++) {
@@ -196,14 +241,45 @@ export function createDecoration(id, lit = true) {
       line([[x,0,0],[x,-length,0]]);
       for(let y=.14;y<length;y+=.18)bulb(x,-y);
     }
-  } else {
-    main.roughness=.86; main.metalness=0; white.roughness=.69; white.metalness=0;
-    const round=id==='gift-round',wide=id==='gift-rectangle',w=wide?.95:.55,h=wide?.38:.55,d=wide?.5:.55;
-    mesh(round?new T.CylinderGeometry(.34,.34,h,32):new RoundedBoxGeometry(w,h,d,2,.032),main,0,h/2);
-    mesh(round?new T.CylinderGeometry(.36,.36,.07,32):new RoundedBoxGeometry(w+.04,.07,d+.04,2,.023),main,0,h+.015);
-    box(.087,h+.09,round?.69:d+.05,white,0,h/2);
-    box(round?.69:w+.05,.04,.087,white,0,h+.06);
-    for(const sign of [-1,1]) {const loop=mesh(new T.TorusGeometry(.095,.027,8,20),gold,sign*.085,h+.12);loop.rotation.x=Math.PI/2-.35;}
+  } else if (item.wrap) {
+    const { size: [width, height, depth], round, pattern, lid, ribbon } = item.wrap;
+    const lidHeight = .074;
+    const top = height + lidHeight;
+    const ribbonWidth = Math.min(width, depth) * .16;
+    const ribbonMaterial = material(ribbon, .10);
+    main.roughness = .9;
+    main.metalness = 0;
+    if (pattern) {
+      main.map = wrappingTexture(item.color, item.wrap);
+      main.color.set('#ffffff');
+    }
+    mesh(round
+      ? new T.CylinderGeometry(width / 2, width / 2, height, 40)
+      : new RoundedBoxGeometry(width, height, depth, 2, .027), main, 0, height / 2);
+    mesh(round
+      ? new T.CylinderGeometry(width / 2 + .023, width / 2 + .023, lidHeight, 40)
+      : new RoundedBoxGeometry(width + .045, lidHeight, depth + .045, 2, .022),
+    material(lid, 0), 0, height + lidHeight / 2);
+
+    // Lay the ribbons over the lid and run them down the sides of rectangular parcels.
+    box(ribbonWidth, .013, depth + .036, ribbonMaterial, 0, top + .006);
+    if (!round) {
+      box(width + .036, .013, ribbonWidth, ribbonMaterial, 0, top + .006);
+      for (const side of [-1, 1]) {
+        box(ribbonWidth, height, .009, ribbonMaterial, 0, height / 2, side * depth / 2);
+        box(.009, height, ribbonWidth, ribbonMaterial, side * width / 2, height / 2);
+        box(ribbonWidth, lidHeight, .009, ribbonMaterial, 0, height + lidHeight / 2, side * (depth + .045) / 2);
+        box(.009, lidHeight, ribbonWidth, ribbonMaterial, side * (width + .045) / 2, height + lidHeight / 2);
+      }
+    }
+    const bowSize = Math.min(width, depth) * .18;
+    for (const side of [-1, 1]) {
+      const loop = mesh(new T.TorusGeometry(bowSize, bowSize * .22, 8, 20),
+        ribbonMaterial, side * bowSize * .82, top + bowSize * .54);
+      loop.scale.set(1, .58, .89);
+      loop.rotation.set(-.85, 0, side * .22);
+    }
+    mesh(new T.SphereGeometry(bowSize * .40, 12, 8), ribbonMaterial, 0, top + bowSize * .39);
   }
   // Dispose unused materials as well as those attached to meshes.
   const used=new Set(group.children.map(child=>child.material));
@@ -213,7 +289,12 @@ export function createDecoration(id, lit = true) {
 export function disposeDecoration(group) {
   const materials = new Set();
   group.traverse(o => { o.geometry?.dispose(); if(o.material) materials.add(o.material); });
-  materials.forEach(m=>m.dispose());
+  const maps = new Set();
+  materials.forEach(material => {
+    if (material.map) maps.add(material.map);
+    material.dispose();
+  });
+  maps.forEach(map => map.dispose());
 }
 
 export function createTreeIcicle(length) {

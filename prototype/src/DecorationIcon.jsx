@@ -1,4 +1,37 @@
 import React from 'react';
+function GiftIcon({ wrap }) {
+  const clipId = React.useId();
+  const { size: [width, height], round, pattern, accent, lid, ribbon } = wrap;
+  const w = width * 59;
+  const h = height * 46;
+  const x = (64 - w) / 2;
+  const y = 54 - h;
+  const body = round
+    ? <path d={`M${x} ${y}h${w}v${h}q${-w / 2} 11 ${-w} 0Z`}/>
+    : <rect x={x} y={y} width={w} height={h + 5} rx="3"/>;
+
+  return <g>
+    <defs><clipPath id={clipId}>{body}</clipPath></defs>
+    <g fill="currentColor">{body}</g>
+    <g clipPath={`url(#${clipId})`} fill={accent}>
+      {pattern === 'dots' && [19, 29, 39, 49].map((dotX, column) =>
+        [31, 42, 53].map(dotY => <circle key={`${dotX}-${dotY}`} cx={dotX} cy={dotY - column % 2 * 4} r="2.6"/>))}
+      {(pattern === 'plaid' || pattern === 'stripes') && [9, 17, 25, 33, 41, 49, 57].map(stripeX =>
+        <rect key={stripeX} x={stripeX} y={y} width="3" height={h + 5}/>)}
+      {pattern === 'plaid' && [43, 50, 57].map(stripeY =>
+        <rect key={stripeY} x={x} y={stripeY} width={w} height="2.5" opacity=".65"/>)}
+    </g>
+    {round
+      ? <ellipse cx="32" cy={y} rx={w / 2 + 2} ry="5" fill={lid}/>
+      : <rect x={x - 2} y={y - 3} width={w + 4} height="8" rx="2" fill={lid}/>}
+    {round
+      ? <path d={`M29 ${y - 4}h6v8h-6z`} fill={ribbon}/>
+      : <path d={`M29 ${y - 3}h6v${h + 8}h-6z`} fill={ribbon}/>}
+    <path d="M32 0C18 1 19-12 32 0C45-12 46 1 32 0" transform={`translate(0 ${y - 3})`}
+      fill="none" stroke={ribbon} strokeWidth="3" strokeLinejoin="round"/>
+  </g>;
+}
+
 export function DecorationIcon({item}) {
   const id=item.id, star='32,7 39,23 57,25 44,37 47,55 32,46 17,55 20,37 7,25 25,23';
   return <svg className="decoration-icon" viewBox="0 0 64 64" aria-hidden="true" style={{color:item.color}}>
@@ -18,6 +51,6 @@ export function DecorationIcon({item}) {
     id==='snowflake' ? <g stroke="#628477" strokeWidth="2.4" strokeLinecap="round">{[0,60,120].map(a=><g key={a} transform={`rotate(${a} 32 32)`}><path d="M32 6v52M24 12l8 8 8-8M24 52l8-8 8 8"/></g>)}</g> :
     id==='hanging' ? <><path d="M32 2v29" stroke="#b49b66"/><path d="M28 28h8v5h-8" fill="#b49b66"/><circle cx="32" cy="45" r="14" fill="currentColor"/><path d="M22 43l10-8 10 8-10 10Z" fill="#fff" opacity=".35"/></> :
     id==='led'||id==='curtain' ? <g stroke="#b8a16e" fill="#ffe7a0" strokeWidth="1.5">{id==='led'?<><path d="M5 15Q32 65 59 15" fill="none"/>{[[9,23],[18,35],[32,41],[46,35],[55,23]].map(([x,y])=><circle key={x} cx={x} cy={y} r="4"/>)}</>:<><path d="M7 9h50"/>{[11,21,32,43,53].map((x,i)=><g key={x}><path d={`M${x} 9v${i%2?36:46}`}/>{[22,34,46].map(y=><circle key={y} cx={x} cy={y} r="3"/>)}</g>)}</>}</g> :
-    <g fill="currentColor">{id==='gift-round'?<><ellipse cx="32" cy="48" rx="23" ry="10"/><path d="M9 25h46v23H9z"/><ellipse cx="32" cy="25" rx="24" ry="10" stroke="#fff" strokeOpacity=".3"/></>:<><path d={id==='gift-rectangle'?'M9 23h46q4 0 4 4v22q0 4-4 4H9q-4 0-4-4V27q0-4 4-4z':'M16 16h32q4 0 4 4v32q0 4-4 4H16q-4 0-4-4V20q0-4 4-4z'}/><path d={id==='gift-rectangle'?'M3 20h58v8H3z':'M10 14h44v9H10z'} fill="#fff" opacity=".18"/></>}<path d="M29 17h6v39h-6z" fill="#eee5cf"/><path d="M32 18C12 17 23 0 32 18c9-18 20-1 0 0" fill="none" stroke="#c6aa6d" strokeWidth="3"/></g>}
+    item.wrap ? <GiftIcon wrap={item.wrap}/> : null}
   </svg>;
 }
