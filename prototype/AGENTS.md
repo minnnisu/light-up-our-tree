@@ -12,7 +12,7 @@ Decoration catalog: keep four category tabs (트리, 조명, 창문, 선물), sh
 
 Catalog UI preference: omit the “장식 고르기” heading, the separate “접기” button, and the green placement CTA. Clicking a decoration card starts placement. Use matching rounded outer corners for the mobile catalog and placement bar, with the 3D floor extending beneath both. Keep the “따뜻한 불빛” control at the top of the scene on desktop and mobile, independently of the decoration catalog.
 
-Lighting control refinement: use a compact translucent bulb icon toggle at the top of the scene, with no text card or slider. Clicking alternates the room ambient and main lighting on/off, keeping tree and decoration lights illuminated; distinguish the current state visually and expose it accessibly.
+Lighting controls: keep a compact translucent bulb toggle and a 주변 밝기 slider at the top of the scene. The slider adjusts the room fill and main light from 0 to 100, with 70 preserving the default look. The bulb controls room lighting and keeps tree and decoration lights illuminated. Disable the slider while the room light is off and restore the selected value when it is turned back on.
 
 Room lighting preference: use translucent surfaces on the desktop decoration panel and on the catalog tabs and cards. Use a solid background on the mobile catalog and placement bar so the floor pattern shows only outside their rounded corners. Use a near-black palette with readable light text when room lighting is off, and a light palette when it is on. Keep selection states visible in both.
 

@@ -76,20 +76,28 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
     border:0;border-radius:10px;background:#ffffff80;color:#33453a;
   }
   .toast{
-    top:calc(16px + env(safe-area-inset-top));bottom:auto;left:auto;right:16px;
+    top:calc(82px + env(safe-area-inset-top));bottom:auto;left:auto;right:16px;
     transform:none;max-width:calc(100% - 94px);padding:12px 16px;
   }
 }
 
-/* Translucent lighting toggle, independent of the decoration sheet. */
-.light-toggle{position:absolute;z-index:2;top:24px;left:24px;display:grid;place-items:center;width:56px;height:56px;padding:12px;border:1px solid #ffffff70;border-radius:18px;background:#ffffff45;color:#fdf6df;box-shadow:0 4px 18px #26301b14;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .18s,color .18s,box-shadow .18s}
+/* Lighting stays in the scene header, independent of the decoration sheet. */
+.room-light-controls{
+  position:absolute;z-index:2;top:24px;left:24px;
+  display:flex;align-items:stretch;gap:8px;
+  max-width:calc(100% - 48px);
+}
+.light-toggle{flex:none;display:grid;place-items:center;width:56px;height:56px;padding:12px;border:1px solid #ffffff70;border-radius:18px;background:#ffffff45;color:#fdf6df;box-shadow:0 4px 18px #26301b14;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .18s,color .18s,box-shadow .18s}
 .light-toggle svg{width:30px;height:30px;overflow:visible}
 .light-toggle.is-on{background:#fff4d65c;color:#795b21;box-shadow:0 4px 20px #e6bb5526}
 .light-toggle.is-on .bulb-glass{fill:#ffe7a080}
 .light-toggle.is-off{background:#ffffff30;color:#3e4943}
 .light-toggle.is-off .bulb-rays{opacity:0}
 .light-toggle:hover{background:#ffffff80}
-@media(max-width:800px){.light-toggle{top:calc(16px + env(safe-area-inset-top));left:16px;width:52px;height:52px;border-radius:16px}}
+@media(max-width:800px){
+  .room-light-controls{top:calc(16px + env(safe-area-inset-top));left:16px;max-width:calc(100% - 32px)}
+  .light-toggle{width:52px;height:52px;border-radius:16px}
+}
 
 /* Warm walnut and brass frame the miniature room. */
 main{
@@ -158,6 +166,28 @@ main .placement-hint button,main .mobile-placement button{
 main .light-toggle{border-color:var(--panel-border);background:var(--panel);color:var(--selected-ink)}
 main .light-toggle.is-off{color:var(--secondary-ink)}
 main .light-toggle:hover{background:var(--panel-solid)}
+.brightness-control{
+  display:flex;flex-direction:column;justify-content:center;
+  width:154px;min-width:0;
+  padding:6px 12px 3px;
+  border:1px solid var(--panel-border);border-radius:16px;
+  background:var(--panel);color:var(--ink);
+  font-size:12px;font-weight:600;
+  backdrop-filter:blur(12px);
+}
+.brightness-control input{
+  display:block;
+  width:100%;min-width:0;height:30px;margin:0;
+  accent-color:var(--selected-border);
+  cursor:pointer;
+}
+.brightness-control input:focus-visible{
+  outline:2px solid var(--selected-ink);
+  outline-offset:2px;border-radius:8px;
+}
+.brightness-control:has(input:disabled){color:var(--secondary-ink)}
+.brightness-control input:disabled{cursor:default;opacity:.58}
+
 @media(min-width:801px){
   main .workspace{position:relative;grid-template-columns:minmax(0,1fr)}
   main .canvas-area{min-height:100svh}

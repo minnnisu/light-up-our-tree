@@ -8,6 +8,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {categories, decorations, decorationById, createDecoration, disposeDecoration} from './decorations';
 import {DecorationIcon} from './DecorationIcon';
 import {buildRoom} from './room';
+
+const DEFAULT_BRIGHTNESS = 70;
 function Room({api,catalog,onPlaced,onCancel,onSelected}){const host=useRef();useEffect(()=>{const el=host.current,s=new T.Scene();s.background=new T.Color('#362220');const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.07;el.appendChild(r.domElement);const c=new T.PerspectiveCamera(38,1,.1,60);c.position.set(5.15,4.45,10.8);const ctrl=new OrbitControls(c,r.domElement);ctrl.target.set(.10,2.58,0);ctrl.enableDamping=true;ctrl.enablePan=false;ctrl.minDistance=6;ctrl.maxDistance=15;ctrl.maxPolarAngle=1.5;ctrl.minAzimuthAngle=-.8;ctrl.maxAzimuthAngle=1.1;
 const mat=(color,metalness=0,roughness=.7)=>new T.MeshStandardMaterial({color,metalness,roughness});const wood=mat('#604133'),snow=mat('#eeeae1');
 const mesh=(g,m,x,y,z,p=s)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;};
@@ -95,6 +97,19 @@ treeGlow.position.set(-.8, 2, 2.5);
 s.add(roomAmbient, keyLight, keyLight.target, treeGlow);
 const litAmbient = roomAmbient.intensity;
 const litKey = keyLight.intensity;
+const dimAmbient = .28;
+let roomLit = true;
+function setLighting(enabled, brightness) {
+  const strength = enabled ? brightness / DEFAULT_BRIGHTNESS : 0;
+  roomAmbient.intensity = dimAmbient + (litAmbient - dimAmbient) * strength;
+  keyLight.intensity = litKey * strength;
+  if (roomLit === enabled) return;
+
+  roomLit = enabled;
+  room.setLit(enabled);
+  s.background.set(enabled ? '#362220' : '#171d29');
+  r.shadowMap.needsUpdate = true;
+}
 const mobileLayout=window.matchMedia('(max-width: 800px)');
 const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.19,.78,1.06);composer.addPass(bloom);composer.addPass(new OutputPass());let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};const ro=new ResizeObserver(resize);ro.observe(el);ro.observe(catalog.current);mobileLayout.addEventListener('change',resize);r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
 
@@ -131,7 +146,7 @@ function leave(){if(preview)preview.visible=false;}
 function cancel(){down=null;}
 function key(e){if(e.key==='Escape'){clearPicked();if(selected!==null){choose(null);onCancel();}}}
 r.domElement.addEventListener('pointermove',move);r.domElement.addEventListener('pointerdown',press);r.domElement.addEventListener('pointerup',release);r.domElement.addEventListener('pointerleave',leave);r.domElement.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key);
-api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?litAmbient:.28;keyLight.intensity=v?litKey:0;room.setLit(v);s.background.set(v?'#362220':'#171d29');r.shadowMap.needsUpdate=true;},reset:()=>{c.position.set(5.15,4.45,10.8);ctrl.target.set(.10,2.58,0);},save:()=>{composer.render();let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(time=performance.now()){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
+api.current={choose,removePicked,clearPicked,light:setLighting,reset:()=>{c.position.set(5.15,4.45,10.8);ctrl.target.set(.10,2.58,0);},save:()=>{composer.render();let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(time=performance.now()){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
   if(width!==lastWidth||height!==lastHeight){
     lastWidth=width;lastHeight=height;
     r.setSize(width,height,false);composer.setSize(width,height);
@@ -162,7 +177,12 @@ export function App(){
   const [placing,setPlacing]=useState(false);
   const [selectedOrnament,setSelectedOrnament]=useState(false);
   const [lit,setLit]=useState(true);
+  const [brightness,setBrightness]=useState(DEFAULT_BRIGHTNESS);
   const [toast,setToast]=useState('');
+  useEffect(() => {
+    api.current?.light(lit, brightness);
+  }, [lit, brightness]);
+
   const type=selections[category];
   const item=decorationById[type];
   const placementText=item.target==='topper'
@@ -231,7 +251,21 @@ export function App(){
     <div className="workspace" data-placing={placing}>
       <section className="canvas-area">
         <Room api={api} catalog={catalog} onSelected={setSelectedOrnament} onPlaced={()=>{setPlacing(false);notify('원하는 위치에 장식을 달았어요');}} onCancel={()=>setPlacing(false)}/>
-        <button type="button" role="switch" aria-checked={lit} aria-label="방 조명" title={lit?'방 조명 끄기':'방 조명 켜기'} className={'light-toggle '+(lit?'is-on':'is-off')} onClick={()=>{setLit(!lit);api.current.light(!lit);notify(lit?'방 조명을 껐어요':'방 조명을 켰어요');}}><svg viewBox="-3 -4 38 36" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path className="bulb-glass" d="M11 20c0-3-4-4-4-9a9 9 0 0 1 18 0c0 5-4 6-4 9v2H11z"/><path d="M12 26h8m-6 3h4m-2-7v-7m-3-2 3 2 3-2"/><g className="bulb-rays"><path d="M16 0v-2M3 3l-2-2m28 2 2-2M3 13H0m29 0h3"/></g></svg></button>
+        <div className="room-light-controls">
+          <button type="button" role="switch" aria-checked={lit} aria-label="방 조명" title={lit?'방 조명 끄기':'방 조명 켜기'} className={'light-toggle '+(lit?'is-on':'is-off')} onClick={()=>{setLit(!lit);notify(lit?'방 조명을 껐어요':'방 조명을 켰어요');}}><svg viewBox="-3 -4 38 36" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path className="bulb-glass" d="M11 20c0-3-4-4-4-9a9 9 0 0 1 18 0c0 5-4 6-4 9v2H11z"/><path d="M12 26h8m-6 3h4m-2-7v-7m-3-2 3 2 3-2"/><g className="bulb-rays"><path d="M16 0v-2M3 3l-2-2m28 2 2-2M3 13H0m29 0h3"/></g></svg></button>
+          <label className="brightness-control">
+            <span>주변 밝기</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={brightness}
+              aria-valuetext={`${brightness}%`}
+              disabled={!lit}
+              onChange={event => setBrightness(event.currentTarget.valueAsNumber)}
+            />
+          </label>
+        </div>
         {placing&&<div className="placement-hint desktop-placement">
           <DecorationIcon item={item}/><div className="placement-copy" role="status"><strong>{item.name}</strong><span>{placementText}</span></div>
           <button onClick={cancelPlacement}>취소</button>
