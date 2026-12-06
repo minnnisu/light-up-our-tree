@@ -40,8 +40,12 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
     min-height:0;
   }
   .workspace .canvas-area{min-height:0}
+  .workspace .scene{bottom:auto;height:100dvh}
   #decoration-panel{
-    padding:10px max(14px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+    --panel-left:max(14px,env(safe-area-inset-left));
+    --panel-right:max(14px,env(safe-area-inset-right));
+    position:relative;
+    padding:10px var(--panel-right) calc(8px + env(safe-area-inset-bottom)) var(--panel-left);
     border:0;border-top:1px solid #ffffff80;
   }
   .decoration-list{margin-top:4px}
@@ -52,7 +56,12 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
     white-space:normal;width:max-content;
   }
   .placement-hint button{flex-shrink:0}
-  .desktop-placement,.workspace[data-placing=true] .panel-body{display:none}
+  .desktop-placement{display:none}
+  .workspace[data-placing=true] #decoration-panel{overflow:clip}
+  .workspace[data-placing=true] .panel-body{
+    position:absolute;top:11px;left:var(--panel-left);right:var(--panel-right);
+    visibility:hidden;pointer-events:none;
+  }
   .mobile-placement{
     display:flex;align-items:center;gap:10px;
     min-height:44px;font-size:13px;
