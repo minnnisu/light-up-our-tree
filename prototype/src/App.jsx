@@ -64,12 +64,12 @@ api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1
     r.setSize(width,height,false);composer.setSize(width,height);
   }
   if(mobileLayout.matches){
-    // Frame the catalog view at the top of the full canvas. The scene area
-    // clips the floor below it until the compact placement bar opens.
+    // Frame the catalog view at the top of the full canvas. The extended
+    // floor stays behind the panel as it switches to the compact bar.
     const panelStyle=getComputedStyle(catalog.current.parentElement);
-    const panelChrome=['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth']
+    const panelInsets=['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth','marginBottom']
       .reduce((total,property)=>total+parseFloat(panelStyle[property]),0);
-    const visibleHeight=Math.max(1,height-catalog.current.offsetHeight-panelChrome);
+    const visibleHeight=Math.max(1,height-catalog.current.offsetHeight-panelInsets);
     c.zoom=Math.min(.86,width/visibleHeight/.83);
     c.setViewOffset(width,visibleHeight,0,0,width,height);
   }else{
