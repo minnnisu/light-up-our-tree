@@ -12,6 +12,22 @@ function makeTexture(width, height, paint) {
   return texture;
 }
 
+const windowCenter = { x: 1.1, y: 3.37 };
+const windowScale = .8;
+const glassWidth = 4.84;
+const glassHeight = 4.46;
+const sillY = -2.35;
+const lowerTrimY = -2.28;
+const horizontalTrimHeight = .22;
+
+export const windowOpening = {
+  left: windowCenter.x - glassWidth * windowScale / 2,
+  right: windowCenter.x + glassWidth * windowScale / 2,
+  bottom: windowCenter.y - glassHeight * windowScale / 2,
+  top: windowCenter.y + glassHeight * windowScale / 2,
+  z: -2.12,
+};
+
 export function buildRoom(scene) {
   let seed = 581;
   function random() {
@@ -202,7 +218,7 @@ export function buildRoom(scene) {
   const box = (w, h, d, surface, x, y, z, parent) => mesh(new T.BoxGeometry(w, h, d), surface, x, y, z, parent);
   const rounded = (w, h, d, surface, x, y, z, parent) =>
     mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(.09, w / 3, h / 3, d / 3)), surface, x, y, z, parent);
-  const pane = (w, h, surface, x, y, z) => mesh(new T.PlaneGeometry(w, h), surface, x, y, z);
+  const pane = (w, h, surface, x, y, z, parent) => mesh(new T.PlaneGeometry(w, h), surface, x, y, z, parent);
 
   function texturedSurface(texture, bumpScale, options) {
     return material({ map: texture, ...(bumpScale > 0 && { bumpMap: texture, bumpScale }), ...options });
@@ -231,12 +247,18 @@ export function buildRoom(scene) {
   box(20, .17, .13, walnut, 2, .04, -2.56);
   box(.13, .17, 14, walnut, -5.14, .04, 4.38);
 
-  // Keep the glass and its mullions behind the existing window placement plane.
-  rounded(5.12, 4.66, .18, windowFrame, 2, 3.37, -2.51);
-  pane(4.84, 4.46, material({ map: night, emissiveMap: night, emissive: '#ffffff', emissiveIntensity: .57 }), 2, 3.37, -2.4).receiveShadow = false;
-  for (const x of [-.45, 2, 4.45]) rounded(.20, 4.56, .24, windowTrim, x, 3.36, -2.28);
-  for (const y of [1.09, 3.23, 5.6]) rounded(5.05, .22, .24, windowTrim, 2, y, -2.28);
-  rounded(5.26, .13, .46, windowFrame, 2, 1.02, -2.34);
+  const windowAssembly = new T.Group();
+  windowAssembly.position.set(windowCenter.x, windowCenter.y, 0);
+  windowAssembly.scale.set(windowScale, windowScale, 1);
+  scene.add(windowAssembly);
+  rounded(5.12, 4.66, .18, windowFrame, 0, 0, -2.51, windowAssembly);
+  const glass = material({ map: night, emissiveMap: night, emissive: '#ffffff', emissiveIntensity: .57 });
+  pane(glassWidth, glassHeight, glass, 0, 0, -2.4, windowAssembly).receiveShadow = false;
+  for (const x of [-2.45, 0, 2.45]) rounded(.20, 4.56, .24, windowTrim, x, -.01, -2.28, windowAssembly);
+  for (const y of [lowerTrimY, -.14, 2.23]) {
+    rounded(5.05, horizontalTrimHeight, .24, windowTrim, 0, y, -2.28, windowAssembly);
+  }
+  rounded(5.26, .13, .46, windowFrame, 0, sillY, -2.34, windowAssembly);
 
   // Sample each ridge where the camera ray would hit a plane behind the glass.
   // Both layers remain clipped to the exact dimensions of the window opening.
@@ -274,7 +296,7 @@ export function buildRoom(scene) {
       `,
     });
     materials.push(ridge);
-    const ridgePane = pane(4.84, 4.46, ridge, 2, 3.37, z);
+    const ridgePane = pane(glassWidth, glassHeight, ridge, 0, 0, z, windowAssembly);
     ridgePane.receiveShadow = false;
     ridgePane.renderOrder = order;
   }
@@ -294,17 +316,20 @@ export function buildRoom(scene) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', positions);
     const surface = new T.PointsMaterial({
-      color: '#eff9ff', map: snowSprite, size, opacity,
+      color: '#eff9ff', map: snowSprite, size: size * windowScale, opacity,
       transparent: true, alphaTest: .025, depthWrite: false,
     });
     materials.push(surface);
     const snow = new T.Points(geometry, surface);
     snow.frustumCulled = false;
-    scene.add(snow);
+    windowAssembly.add(snow);
     return { flakes, positions, drift };
   });
 
-  const hearthX = 1.25;
+  const fireplace = new T.Group();
+  fireplace.position.x = windowCenter.x;
+  fireplace.scale.set(1.15, 1.15, 1);
+  scene.add(fireplace);
   const hearthFront = -1.93;
   const masonry = texturedSurface(repeat(wallBrick, .48, .32), .003, { color: '#e0aa89' });
   const mantel = texturedSurface(woodGrain, 0, { color: '#695046', roughness: .87 });
@@ -324,25 +349,25 @@ export function buildRoom(scene) {
     return shape;
   }
 
-  rounded(2.14, .91, .53, masonry, hearthX, .43, -2.29);
-  rounded(2.32, .085, .73, stone, hearthX, .015, -2.21);
-  rounded(2.24, .085, .61, mantel, hearthX, .91, -2.24);
-  mesh(new T.ShapeGeometry(arch(.58, .37, .054)), firebox, hearthX, 0, hearthFront);
+  rounded(2.14, .91, .53, masonry, 0, .43, -2.29, fireplace);
+  rounded(2.32, .085, .73, stone, 0, .015, -2.21, fireplace);
+  rounded(2.24, .085, .61, mantel, 0, .91, -2.24, fireplace);
+  mesh(new T.ShapeGeometry(arch(.58, .37, .054)), firebox, 0, 0, hearthFront, fireplace);
 
   // Individual voussoirs surround the opening and give the brick arch depth.
   const archBrick = material({ color: '#a36249' });
   for (let i = 0; i < 9; i++) {
     const angle = (i + .5) * Math.PI / 9;
     const piece = box(.20, .17, .10, archBrick,
-      hearthX + .66 * Math.cos(angle), .37 + .48 * Math.sin(angle), hearthFront + .02);
+      .66 * Math.cos(angle), .37 + .48 * Math.sin(angle), hearthFront + .02, fireplace);
     piece.rotation.z = angle - Math.PI / 2;
   }
   for (const side of [-1, 1]) {
     for (const y of [.13, .29]) {
-      box(.18, .14, .10, archBrick, hearthX + side * .66, y, hearthFront + .02);
+      box(.18, .14, .10, archBrick, side * .66, y, hearthFront + .02, fireplace);
     }
     const log = mesh(new T.CylinderGeometry(.073, .085, .62, 12), charredWood,
-      hearthX + side * .045, .132, hearthFront + .085);
+      side * .045, .132, hearthFront + .085, fireplace);
     log.rotation.set(.27 * side, 0, Math.PI / 2 + .13 * side);
   }
 
@@ -361,16 +386,16 @@ export function buildRoom(scene) {
     { x: .23, width: .13, height: .27, lean: .07, phase: 5.1 },
   ].map(({ x, width, height, lean, phase }) => {
     const tongue = new T.Group();
-    tongue.position.set(hearthX + x, .17, hearthFront + .043);
+    tongue.position.set(x, .17, hearthFront + .043);
     mesh(flameShape(width, height, lean), outerFlame, 0, 0, 0, tongue);
     mesh(flameShape(width * .53, height * .65, lean * .3), innerFlame, 0, 0, .006, tongue);
-    scene.add(tongue);
+    fireplace.add(tongue);
     return { tongue, phase };
   });
 
   const fireLight = new T.PointLight('#ffc190', 2.1, 5.4);
-  fireLight.position.set(hearthX, .61, -1.23);
-  scene.add(fireLight);
+  fireLight.position.set(0, .61, -1.23);
+  fireplace.add(fireLight);
   const litFireIntensity = fireLight.intensity;
   let fireIntensity = litFireIntensity;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -506,13 +531,15 @@ export function buildRoom(scene) {
   rug.scale.set(2.48, 1.86, 1);
 
   const flame = material({ color: '#ffda8d', emissive: '#ff9740', emissiveIntensity: 1.7 });
-  for (const [x, height] of [[3.92, .26], [4.18, .34]]) {
-    mesh(new T.CylinderGeometry(.11, .13, .035, 18), brass, x, 1.10, -2.27);
-    mesh(new T.CylinderGeometry(.064, .068, height, 18), cream, x, 1.12 + height / 2, -2.27);
-    mesh(new T.SphereGeometry(.033, 12, 8), flame, x, 1.15 + height, -2.27).scale.y = 1.8;
+  const candleBaseY = windowCenter.y + (lowerTrimY + horizontalTrimHeight / 2) * windowScale;
+  for (const [offset, height] of [[1.48, .26], [1.74, .34]]) {
+    const x = windowCenter.x + offset;
+    mesh(new T.CylinderGeometry(.11, .13, .035, 18), brass, x, candleBaseY + .0175, -2.27);
+    mesh(new T.CylinderGeometry(.064, .068, height, 18), cream, x, candleBaseY + .035 + height / 2, -2.27);
+    mesh(new T.SphereGeometry(.033, 12, 8), flame, x, candleBaseY + .065 + height, -2.27).scale.y = 1.8;
   }
   const candleLight = new T.PointLight('#ffcea5', .8, 3.4);
-  candleLight.position.set(4.02, 1.55, -1.82);
+  candleLight.position.set(windowCenter.x + 1.61, candleBaseY + .47, -1.82);
   const lampLight = new T.PointLight('#ffd5a8', 1.8, 6.5);
   lampLight.position.set(lampX, 1.67, -1.19);
   scene.add(candleLight);
@@ -537,11 +564,11 @@ export function buildRoom(scene) {
       // Keep the particles behind the mullions and inside the window frame.
       for (const { flakes, positions, drift } of snowLayers) {
         flakes.forEach((flake, index) => {
-          const fall = flake.y - snowfallTime * flake.speed / 4.3;
+          const fall = flake.y - snowfallTime * flake.speed / (4.3 * windowScale);
           const y = fall - Math.floor(fall);
           const sway = Math.sin(snowfallTime * 1.2 + flake.phase) * drift;
-          const x = -.30 + flake.x * 4.60 + sway;
-          positions.setXYZ(index, x, 1.21 + y * 4.30, -2.385);
+          const x = (flake.x - .5) * 4.60 + sway;
+          positions.setXYZ(index, x, -2.16 + y * 4.30, -2.385);
         });
         positions.needsUpdate = true;
       }

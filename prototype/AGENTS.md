@@ -20,7 +20,7 @@ Graphics art direction: follow the December 2026 graphics brief. Build an origin
 
 Tree art direction: use full, overlapping branches in deep forest and olive greens, with downward-sweeping needle tips visible from the front and at an angle without decorations or tree lighting. Keep a continuous taper toward the crown. Default decorations are large gold and white snowflakes, softly glowing vertical icicles, warm bulbs, and a bright eight-point star. Keep the gold garland available in the catalog. Attach decorations to the visible foliage surface.
 
-Keep the low brick fireplace, four cream-cuffed stockings (diagonal plaid, cream with colored dots, red with holly, dark green), and the blue snowy night window. Keep the bare mountain ridges responsive to the camera angle. Let the fireplace, lamp, and candles warm nearby surfaces gently. Use quiet wood grain and woven fabric details so the main shapes read first.
+Keep the low brick fireplace, four cream-cuffed stockings (diagonal plaid, cream with colored dots, red with holly, dark green), and the blue snowy night window. Keep the compact window and the enlarged low fireplace centered beneath it. Keep the bare mountain ridges responsive to the camera angle. Let the fireplace, lamp, and candles warm nearby surfaces gently. Use quiet wood grain and woven fabric details so the main shapes read first.
 
 Wall finish: use muted warm brown brick with beige mortar and staggered courses at the same scale on both walls.
 Floor finish: use dark reddish-brown wood planks with subtle grain.
