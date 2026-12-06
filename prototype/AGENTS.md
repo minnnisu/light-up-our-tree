@@ -17,3 +17,9 @@ Lighting control refinement: use a compact translucent bulb icon toggle at the t
 Room lighting preference: use translucent surfaces on the desktop decoration panel and on the catalog tabs and cards. Use a solid background on the mobile catalog and placement bar so the floor pattern shows only outside their rounded corners. Use a near-black palette with readable light text when room lighting is off, and a light palette when it is on. Keep selection states visible in both.
 
 Tree art direction: keep the reference's warm, detailed, soft and cute feel. Prefer rounded layered foliage and scattered delicate snow over sharp branch shapes or long white streaks; use warm, diffuse light and softly reflective ornaments.
+
+Christmas room art direction: use a slightly angled miniature room with reddish brick, dark wood, warm amber lamps, plaid textiles, and a blue snowy night window. Keep props around the edges and base of the tree. Keep the working tree visible in full, with a translucent walnut catalog beside it on desktop and the separate bottom catalog on mobile.
+
+Include a low brick fireplace under the window with a soft amber glow on the nearby floor. Keep the glow subtle with the room lights off and leave window and floor placement areas accessible.
+
+Outside the window, use snow-covered mountain ridges and falling snow. Leave the ridges bare and keep the near and far layers responsive to camera angle.

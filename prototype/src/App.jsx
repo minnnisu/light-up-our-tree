@@ -2,15 +2,16 @@ import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import * as T from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {categories, decorations, decorationById, createDecoration, disposeDecoration} from './decorations';
 import {DecorationIcon} from './DecorationIcon';
-function Room({api,catalog,onPlaced,onCancel,onSelected}){const host=useRef();useEffect(()=>{const el=host.current,s=new T.Scene();s.background=new T.Color('#b1aa9e');const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;el.appendChild(r.domElement);const c=new T.PerspectiveCamera(38,1,.1,60);c.position.set(6.7,4.7,9.5);const ctrl=new OrbitControls(c,r.domElement);ctrl.target.set(-.4,2.5,0);ctrl.enableDamping=true;ctrl.enablePan=false;ctrl.minDistance=6;ctrl.maxDistance=15;ctrl.maxPolarAngle=1.5;ctrl.minAzimuthAngle=-.8;ctrl.maxAzimuthAngle=1.1;
-const mat=(color,metalness=0,roughness=.7)=>new T.MeshStandardMaterial({color,metalness,roughness});const wall=mat('#b6aea0'),trim=mat('#dcd6c9'),wood=mat('#95826b'),green=mat('#3c5143'),snow=mat('#eeeae1'),gold=mat('#b49b66',.45,.32),pearl=mat('#e5e0d5',.25,.32),silver=mat('#a7afac',.3,.34);
-const mesh=(g,m,x,y,z,p=s)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;};const box=(w,h,d,m,x,y,z,p)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,p);
-box(18,.12,16,wood,0,-.12,2);for(let i=-9;i<10;i++){box(.012,.006,16,mat('#796851'),i*.8,-.05,2);for(let j=-2;j<4;j++)box(.79,.006,.009,mat('#7f6e57'),i*.8+.4,-.05,j*3+(i%2)*1.5);}box(18,9,.15,wall,0,4.4,-2.7);box(.15,9,14,wall,-5.2,4.4,4);box(18,.2,.12,trim,0,.15,-2.55);box(.12,.2,14,trim,-5.05,.15,4);
-box(5.1,5.1,.13,trim,2,3.15,-2.5);box(4.8,4.8,.13,mat('#293b40',.45,.16),2,3.15,-2.4);for(const x of [-.45,2,4.45])box(.12,5,.18,trim,x,3.15,-2.25);for(const y of [.7,3.1,5.6])box(5.05,.12,.18,trim,2,y,-2.25);
+import {buildRoom} from './room';
+function Room({api,catalog,onPlaced,onCancel,onSelected}){const host=useRef();useEffect(()=>{const el=host.current,s=new T.Scene();s.background=new T.Color('#362220');const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;el.appendChild(r.domElement);const c=new T.PerspectiveCamera(38,1,.1,60);c.position.set(5.15,4.45,10.8);const ctrl=new OrbitControls(c,r.domElement);ctrl.target.set(.10,2.58,0);ctrl.enableDamping=true;ctrl.enablePan=false;ctrl.minDistance=6;ctrl.maxDistance=15;ctrl.maxPolarAngle=1.5;ctrl.minAzimuthAngle=-.8;ctrl.maxAzimuthAngle=1.1;
+const mat=(color,metalness=0,roughness=.7)=>new T.MeshStandardMaterial({color,metalness,roughness});const wood=mat('#604133'),green=mat('#3c5143'),snow=mat('#eeeae1');
+const mesh=(g,m,x,y,z,p=s)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;};
+const room=buildRoom(s);
 let seed=719;const rand=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};const tree=new T.Group();tree.position.x=-.9;s.add(tree);mesh(new T.CylinderGeometry(1.65,1.68,.08,64),snow,0,.03,0,tree);mesh(new T.CylinderGeometry(.16,.23,.6,12),wood,0,.3,0,tree);
 const branchGeo=new T.SphereGeometry(1,12,10);for(let layer=0;layer<18;layer++){const y=.48+layer*.25,radius=1.48*(1-layer/19);for(let k=0;k<12;k++){const a=k/12*Math.PI*2+layer*.67,len=radius*(.68+rand()*.28);const branch=mesh(branchGeo,green,Math.cos(a)*len*.48,y-.07,Math.sin(a)*len*.48,tree);branch.scale.set(.13,len*.62,.13);branch.rotation.z=(Math.cos(a)*.22);}}
 // Rounded foliage clusters create a soft, full canopy instead of sharp, striped boughs.
@@ -20,13 +21,18 @@ function register(group,position){group.position.copy(position);s.add(group);orn
 const treeBallPalette=['ball-red','ball-green','ball-gold','ball-red','ball-green','ball-gold','ball-red','ball-green','ball-pearl','ball-silver'];
 for(let i=0;i<72;i++){const y=.58+rand()*4,a=rand()*Math.PI*2,rad=1.5*(1-(y-.5)/4.8)+.04;const group=createDecoration(treeBallPalette[i%treeBallPalette.length]);group.scale.setScalar((.045+rand()*.05)/.19);register(group,new T.Vector3(Math.cos(a)*rad-.9,y,Math.sin(a)*rad));}
 register(createDecoration('garland'),new T.Vector3(-.9,0,0));
-const teddy=register(createDecoration('plush-bear'),new T.Vector3(1.35,-.055,1));teddy.rotation.y=.28;
+const gifts=[
+  ['gift-square',-2.74,.28,.37],['gift-round',-2.49,1.03,-.2],
+  ['gift-rectangle',-1.92,1.45,.24],['gift-square',.38,.61,-.4],
+];
+for(const [id,x,z,rotation] of gifts){
+  register(createDecoration(id),new T.Vector3(x,-.055,z)).rotation.y=rotation;
+}
 let topper=register(createDecoration('topper'),new T.Vector3(-.9,5.15,0));
 const bulbPalette=['#f4c95d','#d45c50','#68a76d','#7195d2'].map(color=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.65,roughness:.45}));for(let i=0;i<190;i++){const y=.4+i/190*4.6,a=i*.69,rr=1.52*(1-(y-.4)/4.95);const bulb=mesh(new T.SphereGeometry(.024,8,6),bulbPalette[i%bulbPalette.length],Math.cos(a)*rr,y,Math.sin(a)*rr,tree);bulb.castShadow=false;}
-const roomAmbient=new T.AmbientLight('#ffe8cc',.95);s.add(roomAmbient);const sun=new T.DirectionalLight('#ffe5c4',1.65);sun.position.set(-3,8,7);sun.shadow.radius=7;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:9,bottom:-8});sun.shadow.normalBias=.045;s.add(sun);const glow=new T.PointLight('#ffc27c',.85,8,2);glow.position.set(-.8,2,1);s.add(glow);
-for(let i=0;i<7;i++){const w=.3+rand()*.35,h=.25+rand()*.4,x=-2.4+rand()*2.3,z=.6+rand()*1.3;box(w,h,w,i%2?pearl:gold,x,h/2+.05,z);box(w+.01,.04,.045,trim,x,h+.06,z);box(.045,h+.02,w+.01,trim,x,h/2+.05,z);}for(let i=0;i<3;i++)mesh(new T.SphereGeometry(.28+i*.055,28,20),[pearl,gold,silver][i],-.6+i*.62,.33,1.45);
+const roomAmbient=new T.AmbientLight('#ffe1bf',1.22);s.add(roomAmbient);const sun=new T.DirectionalLight('#ffd8ac',1.55);sun.position.set(-4,6,5);sun.shadow.radius=7;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:9,bottom:-8});sun.shadow.normalBias=.045;s.add(sun);const glow=new T.PointLight('#ffc27c',.65,8,2);glow.position.set(-.8,2,2.1);s.add(glow);
 const mobileLayout=window.matchMedia('(max-width: 800px)');
-const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.24,.42,.78);composer.addPass(bloom);let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};const ro=new ResizeObserver(resize);ro.observe(el);ro.observe(catalog.current);mobileLayout.addEventListener('change',resize);r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
+const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.24,.42,.78);composer.addPass(bloom);composer.addPass(new OutputPass());let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};const ro=new ResizeObserver(resize);ro.observe(el);ro.observe(catalog.current);mobileLayout.addEventListener('change',resize);r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
 
 // Raycast a continuous canopy so tiny gaps between needles do not reject placement.
 const canopy=new T.Mesh(new T.ConeGeometry(1.58,4.6,64),new T.MeshBasicMaterial({visible:false}));canopy.position.y=2.7;tree.add(canopy);
@@ -61,7 +67,7 @@ function leave(){if(preview)preview.visible=false;}
 function cancel(){down=null;}
 function key(e){if(e.key==='Escape'){clearPicked();if(selected!==null){choose(null);onCancel();}}}
 r.domElement.addEventListener('pointermove',move);r.domElement.addEventListener('pointerdown',press);r.domElement.addEventListener('pointerup',release);r.domElement.addEventListener('pointerleave',leave);r.domElement.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key);
-api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1.8:.12;sun.intensity=v?2:0;s.background.set(v?'#b1aa9e':'#171d29');r.shadowMap.needsUpdate=true;},reset:()=>{c.position.set(6.7,4.7,9.5);ctrl.target.set(-.4,2.5,0);},save:()=>{r.render(s,c);let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
+api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1.22:.23;sun.intensity=v?1.55:0;room.setLit(v);s.background.set(v?'#362220':'#171d29');r.shadowMap.needsUpdate=true;},reset:()=>{c.position.set(5.15,4.45,10.8);ctrl.target.set(.10,2.58,0);},save:()=>{r.render(s,c);let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(time=performance.now()){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
   if(width!==lastWidth||height!==lastHeight){
     lastWidth=width;lastHeight=height;
     r.setSize(width,height,false);composer.setSize(width,height);
@@ -80,7 +86,7 @@ api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1
     c.zoom=1;
     c.clearViewOffset();
   }
-}}ctrl.update();composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',resize);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);canopy.material.dispose();ctrl.dispose();s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
+}}ctrl.update();room.animate(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',resize);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);canopy.material.dispose();ctrl.dispose();room.dispose();wood.dispose();green.dispose();snow.dispose();foliage.material.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
 export function App(){
   const api=useRef();
   const catalog=useRef();
@@ -163,7 +169,7 @@ export function App(){
         <Room api={api} catalog={catalog} onSelected={setSelectedOrnament} onPlaced={()=>{setPlacing(false);notify('원하는 위치에 장식을 달았어요');}} onCancel={()=>setPlacing(false)}/>
         <button type="button" role="switch" aria-checked={lit} aria-label="방 조명" title={lit?'방 조명 끄기':'방 조명 켜기'} className={'light-toggle '+(lit?'is-on':'is-off')} onClick={()=>{setLit(!lit);api.current.light(!lit);notify(lit?'방 조명을 껐어요':'방 조명을 켰어요');}}><svg viewBox="-3 -4 38 36" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path className="bulb-glass" d="M11 20c0-3-4-4-4-9a9 9 0 0 1 18 0c0 5-4 6-4 9v2H11z"/><path d="M12 26h8m-6 3h4m-2-7v-7m-3-2 3 2 3-2"/><g className="bulb-rays"><path d="M16 0v-2M3 3l-2-2m28 2 2-2M3 13H0m29 0h3"/></g></svg></button>
         {placing&&<div className="placement-hint desktop-placement">
-          <span role="status">{placementText}</span>
+          <DecorationIcon item={item}/><div className="placement-copy" role="status"><strong>{item.name}</strong><span>{placementText}</span></div>
           <button onClick={cancelPlacement}>취소</button>
         </div>}
         {selectedOrnament&&!placing&&<div className="placement-hint">

@@ -1,0 +1,387 @@
+import * as T from 'three';
+
+function makeTexture(width, height, paint) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  paint(canvas.getContext('2d'));
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+export function buildRoom(scene) {
+  let seed = 581;
+  function random() {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  }
+
+  const brick = makeTexture(512, 512, (ctx) => {
+    ctx.fillStyle = '#ac8475';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let row = 0; row < 8; row++) {
+      for (let col = -1; col < 4; col++) {
+        const x = col * 128 + (row % 2) * 64;
+        const y = row * 64;
+        const color = 26 + random() * 12;
+        ctx.fillStyle = `hsl(${9 + random() * 10} 46% ${color}%)`;
+        ctx.beginPath();
+        ctx.roundRect(x + 2, y + 2, 124, 60, 4);
+        ctx.fill();
+        ctx.fillStyle = '#ffd2a127';
+        ctx.fillRect(x + 6, y + 3, 116, 2);
+        ctx.fillStyle = '#240a0945';
+        ctx.fillRect(x + 5, y + 59, 118, 2);
+      }
+    }
+    for (let i = 0; i < 20000; i++) {
+      ctx.fillStyle = random() < .5 ? '#ffd3a713' : '#25080615';
+      ctx.fillRect(random() * 512, random() * 512, 1 + random() * 3, 1);
+    }
+  });
+
+  const flooring = makeTexture(768, 768, (ctx) => {
+    ctx.fillStyle = '#291812';
+    ctx.fillRect(0, 0, 768, 768);
+    for (let row = 0; row < 12; row++) {
+      const y = row * 64;
+      for (let col = -1; col < 3; col++) {
+        const x = col * 256 + (row % 3) * 85;
+        ctx.fillStyle = `hsl(${19 + random() * 6} 43% ${22 + random() * 9}%)`;
+        ctx.fillRect(x + 1, y + 1, 254, 62);
+        for (let i = 0; i < 48; i++) {
+          ctx.fillStyle = random() < .5 ? '#f8bc8220' : '#2c140e44';
+          ctx.fillRect(x + 4 + random() * 135, y + 3 + random() * 58, 10 + random() * 100, .8);
+        }
+      }
+    }
+  });
+
+  const night = makeTexture(512, 512, (ctx) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, 512);
+    sky.addColorStop(0, '#172843');
+    sky.addColorStop(1, '#3b687d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 26; i++) {
+      ctx.fillStyle = i % 5 === 0 ? '#dbf5eeb0' : '#d2eaec59';
+      ctx.beginPath();
+      ctx.arc(random() * 512, random() * 512, .5 + random() * 2.3, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  });
+
+  function mountainTexture(color, points) {
+    return makeTexture(1024, 512, (ctx) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (const curve of points.slice(1)) ctx.bezierCurveTo(...curve);
+      ctx.lineTo(1024, 512);
+      ctx.lineTo(0, 512);
+      ctx.fill();
+    });
+  }
+
+  const farMountains = mountainTexture('#809eaf', [
+    [0, 401], [85, 391, 150, 332, 228, 357],
+    [294, 374, 347, 315, 401, 326], [451, 336, 496, 398, 557, 387],
+    [652, 371, 702, 313, 767, 346], [863, 394, 937, 351, 1024, 374],
+  ]);
+  const nearMountains = mountainTexture('#b6cdd9', [
+    [0, 465], [106, 463, 160, 423, 251, 414],
+    [400, 385, 524, 476, 651, 449], [793, 421, 854, 382, 1024, 438],
+  ]);
+
+  const plaid = makeTexture(128, 128, (ctx) => {
+    ctx.fillStyle = '#873b35';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = '#234738b9';
+    ctx.fillRect(0, 0, 44, 128);
+    ctx.fillRect(0, 0, 128, 44);
+    ctx.fillStyle = '#eed4a17d';
+    for (const offset of [14, 52, 102]) {
+      ctx.fillRect(offset, 0, 3, 128);
+      ctx.fillRect(0, offset, 128, 3);
+    }
+  });
+
+  const materials = [];
+  const snowSprite = makeTexture(32, 32, (ctx) => {
+    const glow = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    glow.addColorStop(0, '#ffffff');
+    glow.addColorStop(.38, '#ffffffdf');
+    glow.addColorStop(1, '#ffffff00');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 32, 32);
+  });
+  const textures = [brick, flooring, night, farMountains, nearMountains, plaid, snowSprite];
+  function material(options) {
+    const result = new T.MeshStandardMaterial({ roughness: .85, ...options });
+    materials.push(result);
+    return result;
+  }
+  function repeat(texture, x, y) {
+    const copy = texture.clone();
+    copy.wrapS = copy.wrapT = T.RepeatWrapping;
+    copy.repeat.set(x, y);
+    textures.push(copy);
+    return copy;
+  }
+  function mesh(geometry, surface, x, y, z, parent = scene) {
+    const item = new T.Mesh(geometry, surface);
+    item.position.set(x, y, z);
+    item.receiveShadow = true;
+    parent.add(item);
+    return item;
+  }
+  const box = (w, h, d, surface, x, y, z, parent) => mesh(new T.BoxGeometry(w, h, d), surface, x, y, z, parent);
+  const pane = (w, h, surface, x, y, z) => mesh(new T.PlaneGeometry(w, h), surface, x, y, z);
+
+  const walnut = material({ color: '#623828' });
+  const edging = material({ color: '#8f5c3e' });
+  const brass = material({ color: '#b98a4d', metalness: .42 });
+  const cream = material({ color: '#ebcfaa' });
+  const fabric = material({ map: repeat(plaid, 3, 2) });
+  const floor = pane(20, 16, material({ map: repeat(flooring, 2.5, 2.3) }), 0, -.061, 2);
+  floor.rotation.x = -Math.PI / 2;
+  pane(20, 9, material({ map: repeat(brick, 4, 3) }), 2, 4.44, -2.62);
+  pane(14, 9, material({ map: repeat(brick, 2.8, 3) }), -5.2, 4.44, 4.38).rotation.y = Math.PI / 2;
+  box(20, .17, .13, walnut, 2, .04, -2.56);
+  box(.13, .17, 14, walnut, -5.14, .04, 4.38);
+
+  // Keep the glass and its mullions behind the existing window placement plane.
+  box(5.12, 4.66, .18, walnut, 2, 3.37, -2.51);
+  pane(4.84, 4.46, material({ map: night, emissiveMap: night, emissive: '#ffffff', emissiveIntensity: .57 }), 2, 3.37, -2.4).receiveShadow = false;
+  for (const x of [-.45, 2, 4.45]) box(.12, 4.56, .18, edging, x, 3.36, -2.28);
+  for (const y of [1.09, 3.23, 5.6]) box(5.05, .13, .2, edging, 2, y, -2.28);
+  box(5.26, .13, .46, walnut, 2, 1.02, -2.34);
+
+  // Sample each ridge where the camera ray would hit a plane behind the glass.
+  // Both layers remain clipped to the exact dimensions of the window opening.
+  for (const [map, depth, z, order] of [
+    [farMountains, 1.5, -2.395, -2], [nearMountains, 3.5, -2.39, -1],
+  ]) {
+    const ridge = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { ridgeMap: { value: map }, ridgeDepth: { value: depth } },
+      vertexShader: `
+        varying vec2 glassUv;
+        varying vec3 glassPosition;
+        void main() {
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          glassUv = uv;
+          glassPosition = world.xyz;
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D ridgeMap;
+        uniform float ridgeDepth;
+        varying vec2 glassUv;
+        varying vec3 glassPosition;
+        void main() {
+          vec3 viewRay = glassPosition - cameraPosition;
+          vec2 parallax = ridgeDepth * viewRay.xy / max(-viewRay.z, 0.1);
+          vec2 ridgeUv = glassUv * vec2(0.56, 0.86) + vec2(0.24, 0.06);
+          ridgeUv += parallax * vec2(0.115, 0.14);
+          gl_FragColor = texture2D(ridgeMap, ridgeUv);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+    materials.push(ridge);
+    const ridgePane = pane(4.84, 4.46, ridge, 2, 3.37, z);
+    ridgePane.receiveShadow = false;
+    ridgePane.renderOrder = order;
+  }
+
+  const snowLayers = [
+    { count: 54, size: .034, opacity: .52, speed: .25, drift: .045 },
+    { count: 25, size: .056, opacity: .76, speed: .47, drift: .11 },
+  ].map(({ count, size, opacity, speed, drift }) => {
+    const flakes = Array.from({ length: count }, () => ({
+      x: random(),
+      y: random(),
+      phase: random() * Math.PI * 2,
+      speed: speed * (.72 + random() * .55),
+    }));
+    const positions = new T.BufferAttribute(new Float32Array(count * 3), 3);
+    positions.setUsage(T.DynamicDrawUsage);
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', positions);
+    const surface = new T.PointsMaterial({
+      color: '#eff9ff', map: snowSprite, size, opacity,
+      transparent: true, alphaTest: .025, depthWrite: false,
+    });
+    materials.push(surface);
+    const snow = new T.Points(geometry, surface);
+    snow.frustumCulled = false;
+    scene.add(snow);
+    return { flakes, positions, drift };
+  });
+
+  const hearthX = 1.25;
+  const hearthFront = -1.93;
+  const masonry = material({ map: repeat(brick, .48, .32), color: '#dcb3a0' });
+  const firebox = material({ color: '#2e130d', emissive: '#46170a', emissiveIntensity: .33 });
+  const stone = material({ color: '#8f6658' });
+  const charredWood = material({ color: '#41251c' });
+  const outerFlame = material({ color: '#fa6c24', emissive: '#ff5816', emissiveIntensity: 1.45 });
+  const innerFlame = material({ color: '#ffe29b', emissive: '#ffb342', emissiveIntensity: 2.2 });
+
+  function arch(radius, topOfSides, bottom) {
+    const shape = new T.Shape();
+    shape.moveTo(-radius, bottom);
+    shape.lineTo(radius, bottom);
+    shape.lineTo(radius, topOfSides);
+    shape.absellipse(0, topOfSides, radius, radius * .71, 0, Math.PI, false);
+    shape.closePath();
+    return shape;
+  }
+
+  box(2.14, .91, .53, masonry, hearthX, .43, -2.29);
+  box(2.32, .085, .73, stone, hearthX, .015, -2.21);
+  box(2.24, .085, .61, walnut, hearthX, .91, -2.24);
+  mesh(new T.ShapeGeometry(arch(.58, .37, .054)), firebox, hearthX, 0, hearthFront);
+
+  // Individual voussoirs surround the opening and give the brick arch depth.
+  const archBrick = material({ color: '#9d5942' });
+  for (let i = 0; i < 9; i++) {
+    const angle = (i + .5) * Math.PI / 9;
+    const piece = box(.20, .17, .10, archBrick,
+      hearthX + .66 * Math.cos(angle), .37 + .48 * Math.sin(angle), hearthFront + .02);
+    piece.rotation.z = angle - Math.PI / 2;
+  }
+  for (const side of [-1, 1]) {
+    for (const y of [.13, .29]) {
+      box(.18, .14, .10, archBrick, hearthX + side * .66, y, hearthFront + .02);
+    }
+    const log = mesh(new T.CylinderGeometry(.073, .085, .62, 12), charredWood,
+      hearthX + side * .045, .132, hearthFront + .085);
+    log.rotation.set(.27 * side, 0, Math.PI / 2 + .13 * side);
+  }
+
+  function flameShape(width, height, lean) {
+    const shape = new T.Shape();
+    shape.moveTo(-width * .45, 0);
+    shape.bezierCurveTo(-width, height * .36, lean, height * .59, lean, height);
+    shape.bezierCurveTo(lean + width, height * .67, width, height * .12, width * .45, 0);
+    shape.closePath();
+    return new T.ShapeGeometry(shape);
+  }
+
+  const flames = [
+    { x: -.24, width: .15, height: .29, lean: .02, phase: .4 },
+    { x: 0, width: .21, height: .44, lean: -.06, phase: 2.6 },
+    { x: .23, width: .13, height: .27, lean: .07, phase: 5.1 },
+  ].map(({ x, width, height, lean, phase }) => {
+    const tongue = new T.Group();
+    tongue.position.set(hearthX + x, .17, hearthFront + .043);
+    mesh(flameShape(width, height, lean), outerFlame, 0, 0, 0, tongue);
+    mesh(flameShape(width * .53, height * .65, lean * .3), innerFlame, 0, 0, .006, tongue);
+    scene.add(tongue);
+    return { tongue, phase };
+  });
+
+  const fireLight = new T.PointLight('#ff913e', 4.1, 4.2);
+  fireLight.position.set(hearthX, .44, -1.56);
+  scene.add(fireLight);
+  let fireIntensity = fireLight.intensity;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Turn this assembly toward the tree along the left wall.
+  const cabinet = new T.Group();
+  cabinet.rotation.y = Math.PI / 2;
+  cabinet.position.set(-2.55, 0, -2.94);
+  scene.add(cabinet);
+  box(1.95, 1.05, .72, walnut, -3.66, .55, -2.2, cabinet).castShadow = true;
+  box(2.08, .12, .8, edging, -3.66, 1.12, -2.2, cabinet);
+  for (const y of [.35, .65, .95]) {
+    box(1.78, .245, .05, edging, -3.66, y, -1.82, cabinet);
+    box(.24, .052, .06, brass, -3.66, y, -1.77, cabinet);
+  }
+  const lampX = -3.78;
+  mesh(new T.CylinderGeometry(.22, .26, .08, 20), brass, lampX, 1.22, -2.08, cabinet);
+  mesh(new T.CylinderGeometry(.05, .095, .54, 16), brass, lampX, 1.49, -2.08, cabinet);
+  const shade = material({ map: plaid, emissive: '#b65f28', emissiveIntensity: .28, side: T.DoubleSide });
+  mesh(new T.CylinderGeometry(.26, .43, .43, 32, 1, true), shade, lampX, 1.92, -2.08, cabinet);
+
+  const stockings = [
+    { x: -4.27, color: '#9e3937', tilt: .2 },
+    { x: -3.62, color: '#365b43', tilt: .15 },
+    { x: -2.97, color: '#b17b56', tilt: .23 },
+  ];
+  for (const { x, color, tilt } of stockings) {
+    const knit = material({ color });
+    const ankle = mesh(new T.CapsuleGeometry(.14, .36, 4, 12), knit, x, 3.53, -2.49, cabinet);
+    ankle.rotation.z = tilt;
+    const foot = mesh(new T.CapsuleGeometry(.135, .23, 4, 12), knit, x + .04, 3.29, -2.47, cabinet);
+    foot.rotation.z = -.98;
+    box(.33, .13, .13, cream, x - .05, 3.79, -2.44, cabinet).rotation.z = tilt;
+  }
+
+  const rug = mesh(new T.CircleGeometry(1, 64), fabric, -1.08, -.056, .12);
+  rug.rotation.x = -Math.PI / 2;
+  rug.scale.set(2.48, 1.86, 1);
+
+  const flame = material({ color: '#ffda8d', emissive: '#ff9740', emissiveIntensity: 1.7 });
+  for (const [x, height] of [[3.92, .26], [4.18, .34]]) {
+    mesh(new T.CylinderGeometry(.11, .13, .035, 18), brass, x, 1.10, -2.27);
+    mesh(new T.CylinderGeometry(.064, .068, height, 18), cream, x, 1.12 + height / 2, -2.27);
+    mesh(new T.SphereGeometry(.033, 12, 8), flame, x, 1.15 + height, -2.27).scale.y = 1.8;
+  }
+  const candleLight = new T.PointLight('#ff963f', 2.6, 3.2);
+  candleLight.position.set(4.02, 1.49, -2.05);
+  const lampLight = new T.PointLight('#ffb16b', 7.5, 5.5);
+  lampLight.position.set(lampX, 1.72, -1.57);
+  scene.add(candleLight);
+  cabinet.add(lampLight);
+
+  return {
+    setLit(lit) {
+      lampLight.intensity = lit ? 7.5 : 0;
+      candleLight.intensity = lit ? 2.6 : 0;
+      fireIntensity = lit ? 4.1 : .45;
+      outerFlame.emissiveIntensity = lit ? 1.45 : .42;
+      innerFlame.emissiveIntensity = lit ? 2.2 : .75;
+      shade.emissiveIntensity = lit ? .28 : 0;
+      flame.emissiveIntensity = lit ? 1.7 : 0;
+    },
+    animate(timeMs) {
+      const seconds = timeMs / 1000;
+      const motion = reducedMotion.matches ? 0 : 1;
+      const snowfallTime = seconds * motion;
+      // Keep the particles behind the mullions and inside the window frame.
+      for (const { flakes, positions, drift } of snowLayers) {
+        flakes.forEach((flake, index) => {
+          const fall = flake.y - snowfallTime * flake.speed / 4.3;
+          const y = fall - Math.floor(fall);
+          const sway = Math.sin(snowfallTime * 1.2 + flake.phase) * drift;
+          const x = -.30 + flake.x * 4.60 + sway;
+          positions.setXYZ(index, x, 1.21 + y * 4.30, -2.385);
+        });
+        positions.needsUpdate = true;
+      }
+      for (const { tongue, phase } of flames) {
+        const rise = Math.sin(seconds * 5.2 + phase) * .11
+          + Math.sin(seconds * 8.6 + phase * 2) * .06;
+        tongue.scale.set(1 - motion * rise * .42, 1 + motion * rise, 1);
+        tongue.rotation.z = motion * (
+          Math.sin(seconds * 3.3 + phase) * .13 + Math.sin(seconds * 6.9 + phase) * .045
+        );
+      }
+      // Use a softer variation for reflected light than for the flame tips.
+      const flicker = Math.sin(seconds * 4.1) * .045 + Math.sin(seconds * 7.3) * .025;
+      fireLight.intensity = fireIntensity * (1 + motion * flicker);
+    },
+    dispose() {
+      textures.forEach((texture) => texture.dispose());
+      materials.forEach((surface) => surface.dispose());
+    },
+  };
+}

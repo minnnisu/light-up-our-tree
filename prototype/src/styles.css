@@ -75,9 +75,6 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
     min-width:48px;min-height:44px;padding:0 10px;flex-shrink:0;
     border:0;border-radius:10px;background:#ffffff80;color:#33453a;
   }
-  .room-dark .placement-copy{color:#e1f4e6}
-  .room-dark .placement-copy span{color:#a0aaa3}
-  .room-dark .mobile-placement button{background:#9fc1ab20;color:#d8f1df}
   .toast{
     top:calc(16px + env(safe-area-inset-top));bottom:auto;left:auto;right:16px;
     transform:none;max-width:calc(100% - 94px);padding:12px 16px;
@@ -94,16 +91,87 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
 .light-toggle:hover{background:#ffffff80}
 @media(max-width:800px){.light-toggle{top:calc(16px + env(safe-area-inset-top));left:16px;width:52px;height:52px;border-radius:16px}}
 
-/* Match the catalog to the room's lighting state. */
-.room-dark #decoration-panel{background:#0a0d0bc4;border-color:#ffffff12;--muted:#a0aaa3;box-shadow:0 -4px 28px #0004}
-@media(max-width:800px){.room-dark #decoration-panel{background:#121612}}
-.room-dark .category-tabs{background:#a6bdab14}
-.room-dark .category-tabs button{color:#a0aaa3}
-.room-dark .category-tabs button[aria-selected=true]{background:#b4e1bf2e;color:#d8f1df;box-shadow:0 2px 7px #0003}
-.room-dark .category-tabs button:hover{color:#e6f5eb}
-.room-dark .choice{background:#a6bdab14;color:#d3dbd5}
-.room-dark .choice:hover{background:#a6bdab26}
-.room-dark .choice.selected{background:#57966e44;border-color:#7fbd92;color:#e1f4e6;box-shadow:0 4px 12px #0002}
-.room-dark .choice small{color:#a0aaa3}
-html:has(.room-dark),body:has(.room-dark),body:has(.room-dark) #root,.room-dark{background:#101311}
-.room-dark .workspace{background:linear-gradient(120deg,#171d29,#252f28 64%,#425346)}
+/* Warm walnut and brass frame the miniature room. */
+main{
+  --panel:#2c1b15df;
+  --panel-solid:#302019;
+  --panel-border:#f5c99755;
+  --ink:#fff3e2;
+  --secondary-ink:#e1c9b2;
+  --control:#f8d3ae16;
+  --control-hover:#f8d3ae2c;
+  --selected-bg:#eeb46a2e;
+  --selected-border:#e5ae67;
+  --selected-ink:#ffdda9;
+  color:var(--ink);
+}
+main.room-dark{
+  --panel:#121310e8;
+  --panel-solid:#151613;
+  --panel-border:#aba58a45;
+  --ink:#f4f0e5;
+  --secondary-ink:#cac4b3;
+  --control:#e4dfbe13;
+  --control-hover:#e4dfbe24;
+  --selected-bg:#caa96f2e;
+  --selected-border:#cba973;
+  --selected-ink:#f7deb4;
+}
+main .workspace{background:#32211b}
+main.room-dark .workspace{background:#151613}
+main button:focus-visible{outline-color:var(--selected-ink);outline-offset:2px}
+main #decoration-panel{
+  padding:14px;
+  background:var(--panel);
+  border:1px solid var(--panel-border);
+  border-radius:20px;
+  color:var(--ink);
+  box-shadow:0 14px 32px #1b100c55;
+}
+main .category-tabs{background:#0e090638}
+main .category-tabs button{color:var(--secondary-ink)}
+main .category-tabs button:hover{background:var(--control);color:var(--ink)}
+main .category-tabs button[aria-selected=true]{
+  background:var(--selected-bg);
+  color:var(--selected-ink);
+  box-shadow:inset 0 0 0 1px var(--panel-border);
+}
+main .choice{background:var(--control);border-color:transparent;color:var(--ink)}
+main .choice:hover{background:var(--control-hover)}
+main .choice.selected{
+  background:var(--selected-bg);
+  border-color:var(--selected-border);
+  color:var(--selected-ink);
+  box-shadow:none;
+}
+main .choice small,main .placement-copy span{color:var(--secondary-ink)}
+main .decoration-list .choices{scrollbar-color:var(--selected-border) transparent}
+main .decoration-icon{filter:drop-shadow(0 3px 5px #170d0a40)}
+main .placement-copy{display:grid;gap:3px}
+main .placement-copy span{font-size:12px}
+main .placement-hint, main .toast{background:var(--panel);color:var(--ink);border-color:var(--panel-border)}
+main .placement-hint .decoration-icon{width:36px;height:36px}
+main .placement-hint button,main .mobile-placement button{
+  color:var(--ink);
+  background:var(--control-hover);
+}
+main .light-toggle{border-color:var(--panel-border);background:var(--panel);color:var(--selected-ink)}
+main .light-toggle.is-off{color:var(--secondary-ink)}
+main .light-toggle:hover{background:var(--panel-solid)}
+@media(min-width:801px){
+  main .workspace{position:relative;grid-template-columns:minmax(0,1fr)}
+  main .canvas-area{min-height:100svh}
+  main #decoration-panel{
+    position:absolute;
+    right:clamp(16px,3vw,48px);
+    bottom:clamp(20px,5vh,54px);
+    width:clamp(250px,29vw,390px);
+    height:auto;
+    backdrop-filter:blur(14px);
+  }
+  main .placement-hint{left:clamp(24px,3vw,48px);transform:none}
+}
+@media(max-width:800px){
+  main #decoration-panel{background:var(--panel-solid);padding:10px 14px 8px}
+  main .placement-hint,main .toast{background:var(--panel-solid)}
+}
