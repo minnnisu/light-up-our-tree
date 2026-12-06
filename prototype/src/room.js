@@ -19,20 +19,25 @@ export function buildRoom(scene) {
   }
 
   const brick = makeTexture(512, 512, (ctx) => {
-    ctx.fillStyle = '#ac8475';
+    ctx.fillStyle = '#a18572';
     ctx.fillRect(0, 0, 512, 512);
     for (let row = 0; row < 8; row++) {
       for (let col = -1; col < 4; col++) {
         const x = col * 128 + (row % 2) * 64;
         const y = row * 64;
-        const color = 26 + random() * 12;
-        ctx.fillStyle = `hsl(${9 + random() * 10} 46% ${color}%)`;
+        const lightness = 32 + random() * 7;
+        const hue = 8 + random() * 9;
+        const clay = ctx.createLinearGradient(x, y, x + 112, y + 64);
+        clay.addColorStop(0, `hsl(${hue} 43% ${lightness + 5}%)`);
+        clay.addColorStop(.52, `hsl(${hue} 44% ${lightness}%)`);
+        clay.addColorStop(1, `hsl(${hue} 42% ${lightness - 3}%)`);
+        ctx.fillStyle = clay;
         ctx.beginPath();
         ctx.roundRect(x + 2, y + 2, 124, 60, 4);
         ctx.fill();
-        ctx.fillStyle = '#ffd2a127';
+        ctx.fillStyle = '#ffd7b326';
         ctx.fillRect(x + 6, y + 3, 116, 2);
-        ctx.fillStyle = '#240a0945';
+        ctx.fillStyle = '#46201634';
         ctx.fillRect(x + 5, y + 59, 118, 2);
       }
     }
@@ -43,19 +48,73 @@ export function buildRoom(scene) {
   });
 
   const flooring = makeTexture(768, 768, (ctx) => {
-    ctx.fillStyle = '#291812';
+    ctx.fillStyle = '#4c2d22';
     ctx.fillRect(0, 0, 768, 768);
     for (let row = 0; row < 12; row++) {
       const y = row * 64;
       for (let col = -1; col < 3; col++) {
         const x = col * 256 + (row % 3) * 85;
-        ctx.fillStyle = `hsl(${19 + random() * 6} 43% ${22 + random() * 9}%)`;
+        ctx.fillStyle = `hsl(${19 + random() * 6} 38% ${26 + random() * 6}%)`;
         ctx.fillRect(x + 1, y + 1, 254, 62);
         for (let i = 0; i < 48; i++) {
-          ctx.fillStyle = random() < .5 ? '#f8bc8220' : '#2c140e44';
-          ctx.fillRect(x + 4 + random() * 135, y + 3 + random() * 58, 10 + random() * 100, .8);
+          const startX = x + 4 + random() * 135;
+          const startY = y + 3 + random() * 58;
+          const length = 10 + random() * 100;
+          ctx.strokeStyle = random() < .5 ? '#efbb9230' : '#351b1540';
+          ctx.lineWidth = .5 + random() * .45;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.quadraticCurveTo(startX + length * .6, startY + 2, startX + length, startY);
+          ctx.stroke();
         }
       }
+    }
+  });
+
+  const woodGrain = makeTexture(512, 256, (ctx) => {
+    ctx.fillStyle = '#d7b9a7';
+    ctx.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 370; i++) {
+      const x = -180 + random() * 560;
+      const y = random() * 256;
+      const length = 45 + random() * 300;
+      const bend = (random() - .5) * 10;
+      ctx.strokeStyle = random() < .5 ? '#69463725' : '#fff2d736';
+      ctx.lineWidth = .55 + random() * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.bezierCurveTo(x + length * .4, y + bend, x + length * .7, y - bend, x + length, y);
+      ctx.stroke();
+    }
+  });
+
+  const weave = makeTexture(256, 256, (ctx) => {
+    ctx.fillStyle = '#b9b9b9';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let row = 0; row < 32; row++) {
+      for (let col = 0; col < 32; col++) {
+        const x = col * 8;
+        const y = row * 8;
+        const horizontal = (row + col) % 2 === 0;
+        ctx.fillStyle = random() < .5 ? '#eeeeee' : '#d8d8d8';
+        ctx.fillRect(x + 1, y + 1, horizontal ? 7 : 5, horizontal ? 5 : 7);
+        ctx.fillStyle = '#8e8e8e';
+        ctx.fillRect(x + (horizontal ? 1 : 5), y + (horizontal ? 6 : 1), horizontal ? 7 : 1, horizontal ? 1 : 7);
+      }
+    }
+  });
+
+  const needleGrain = makeTexture(64, 64, (ctx) => {
+    ctx.fillStyle = '#989898';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.lineWidth = 1;
+    for (let x = 2; x < 64; x += 4) {
+      const lift = x % 3 + 1;
+      ctx.strokeStyle = x % 8 === 2 ? '#cdcdcd' : '#777777';
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.bezierCurveTo(x + lift, 21, x - lift, 43, x, 64);
+      ctx.stroke();
     }
   });
 
@@ -96,15 +155,20 @@ export function buildRoom(scene) {
   ]);
 
   const plaid = makeTexture(128, 128, (ctx) => {
-    ctx.fillStyle = '#873b35';
+    ctx.fillStyle = '#95604e';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#234738b9';
+    ctx.fillStyle = '#39564ab9';
     ctx.fillRect(0, 0, 44, 128);
     ctx.fillRect(0, 0, 128, 44);
-    ctx.fillStyle = '#eed4a17d';
+    ctx.fillStyle = '#f1d0a494';
     for (const offset of [14, 52, 102]) {
       ctx.fillRect(offset, 0, 3, 128);
       ctx.fillRect(0, offset, 128, 3);
+    }
+    for (let i = 0; i < 128; i += 2) {
+      ctx.fillStyle = i % 4 ? '#e9d0ac29' : '#25141028';
+      ctx.fillRect(i, 0, 1, 128);
+      ctx.fillRect(0, i, 128, 1);
     }
   });
 
@@ -117,7 +181,7 @@ export function buildRoom(scene) {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 32, 32);
   });
-  const textures = [brick, flooring, night, farMountains, nearMountains, plaid, snowSprite];
+  const textures = [brick, flooring, woodGrain, weave, needleGrain, night, farMountains, nearMountains, plaid, snowSprite];
   function material(options) {
     const result = new T.MeshStandardMaterial({ roughness: .85, ...options });
     materials.push(result);
@@ -140,15 +204,20 @@ export function buildRoom(scene) {
   const box = (w, h, d, surface, x, y, z, parent) => mesh(new T.BoxGeometry(w, h, d), surface, x, y, z, parent);
   const pane = (w, h, surface, x, y, z) => mesh(new T.PlaneGeometry(w, h), surface, x, y, z);
 
-  const walnut = material({ color: '#623828' });
-  const edging = material({ color: '#8f5c3e' });
-  const brass = material({ color: '#b98a4d', metalness: .42 });
-  const cream = material({ color: '#ebcfaa' });
-  const fabric = material({ map: repeat(plaid, 3, 2) });
-  const floor = pane(20, 16, material({ map: repeat(flooring, 2.5, 2.3) }), 0, -.061, 2);
+  function texturedSurface(texture, bumpScale, options) {
+    return material({ map: texture, bumpMap: texture, bumpScale, ...options });
+  }
+
+  const foliageMaterial = material({ color: '#ffffff', roughness: .96, bumpMap: needleGrain, bumpScale: .006 });
+  const walnut = texturedSurface(woodGrain, .025, { color: '#82513a', roughness: .78 });
+  const edging = texturedSurface(woodGrain, .021, { color: '#ac7758', roughness: .76 });
+  const brass = material({ color: '#c29a62', metalness: .31, roughness: .58 });
+  const cream = material({ color: '#ebcfaa', roughness: .73 });
+  const fabric = material({ map: repeat(plaid, 3, 2), bumpMap: repeat(weave, 5, 4), bumpScale: .007, roughness: .98 });
+  const floor = pane(20, 16, texturedSurface(repeat(flooring, 2.5, 2.3), .010, { roughness: .77 }), 0, -.061, 2);
   floor.rotation.x = -Math.PI / 2;
-  pane(20, 9, material({ map: repeat(brick, 4, 3) }), 2, 4.44, -2.62);
-  pane(14, 9, material({ map: repeat(brick, 2.8, 3) }), -5.2, 4.44, 4.38).rotation.y = Math.PI / 2;
+  pane(20, 9, texturedSurface(repeat(brick, 4, 3), .035), 2, 4.44, -2.62);
+  pane(14, 9, texturedSurface(repeat(brick, 2.8, 3), .035), -5.2, 4.44, 4.38).rotation.y = Math.PI / 2;
   box(20, .17, .13, walnut, 2, .04, -2.56);
   box(.13, .17, 14, walnut, -5.14, .04, 4.38);
 
@@ -227,7 +296,7 @@ export function buildRoom(scene) {
 
   const hearthX = 1.25;
   const hearthFront = -1.93;
-  const masonry = material({ map: repeat(brick, .48, .32), color: '#dcb3a0' });
+  const masonry = texturedSurface(repeat(brick, .48, .32), .025, { color: '#dcb3a0' });
   const firebox = material({ color: '#2e130d', emissive: '#46170a', emissiveIntensity: .33 });
   const stone = material({ color: '#8f6658' });
   const charredWood = material({ color: '#41251c' });
@@ -288,8 +357,8 @@ export function buildRoom(scene) {
     return { tongue, phase };
   });
 
-  const fireLight = new T.PointLight('#ff913e', 4.1, 4.2);
-  fireLight.position.set(hearthX, .44, -1.56);
+  const fireLight = new T.PointLight('#ffad68', 3.7, 4.5);
+  fireLight.position.set(hearthX, .50, -1.40);
   scene.add(fireLight);
   let fireIntensity = fireLight.intensity;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -308,7 +377,7 @@ export function buildRoom(scene) {
   const lampX = -3.78;
   mesh(new T.CylinderGeometry(.22, .26, .08, 20), brass, lampX, 1.22, -2.08, cabinet);
   mesh(new T.CylinderGeometry(.05, .095, .54, 16), brass, lampX, 1.49, -2.08, cabinet);
-  const shade = material({ map: plaid, emissive: '#b65f28', emissiveIntensity: .28, side: T.DoubleSide });
+  const shade = material({ map: plaid, bumpMap: weave, bumpScale: .018, emissive: '#b76f39', emissiveIntensity: .32, side: T.DoubleSide });
   mesh(new T.CylinderGeometry(.26, .43, .43, 32, 1, true), shade, lampX, 1.92, -2.08, cabinet);
 
   const stockings = [
@@ -316,13 +385,14 @@ export function buildRoom(scene) {
     { x: -3.62, color: '#365b43', tilt: .15 },
     { x: -2.97, color: '#b17b56', tilt: .23 },
   ];
+  const cuff = material({ color: '#ebcfaa', bumpMap: weave, bumpScale: .014, roughness: 1 });
   for (const { x, color, tilt } of stockings) {
-    const knit = material({ color });
+    const knit = material({ color, bumpMap: weave, bumpScale: .019, roughness: 1 });
     const ankle = mesh(new T.CapsuleGeometry(.14, .36, 4, 12), knit, x, 3.53, -2.49, cabinet);
     ankle.rotation.z = tilt;
     const foot = mesh(new T.CapsuleGeometry(.135, .23, 4, 12), knit, x + .04, 3.29, -2.47, cabinet);
     foot.rotation.z = -.98;
-    box(.33, .13, .13, cream, x - .05, 3.79, -2.44, cabinet).rotation.z = tilt;
+    box(.33, .13, .13, cuff, x - .05, 3.79, -2.44, cabinet).rotation.z = tilt;
   }
 
   const rug = mesh(new T.CircleGeometry(1, 64), fabric, -1.08, -.056, .12);
@@ -335,21 +405,23 @@ export function buildRoom(scene) {
     mesh(new T.CylinderGeometry(.064, .068, height, 18), cream, x, 1.12 + height / 2, -2.27);
     mesh(new T.SphereGeometry(.033, 12, 8), flame, x, 1.15 + height, -2.27).scale.y = 1.8;
   }
-  const candleLight = new T.PointLight('#ff963f', 2.6, 3.2);
-  candleLight.position.set(4.02, 1.49, -2.05);
-  const lampLight = new T.PointLight('#ffb16b', 7.5, 5.5);
-  lampLight.position.set(lampX, 1.72, -1.57);
+  const candleLight = new T.PointLight('#ffc28d', 1.45, 3.4);
+  candleLight.position.set(4.02, 1.55, -1.82);
+  const lampLight = new T.PointLight('#ffc391', 4.6, 5.8);
+  lampLight.position.set(lampX, 1.63, -1.40);
   scene.add(candleLight);
   cabinet.add(lampLight);
 
+  const roomLights = [lampLight, candleLight].map((light) => ({ light, intensity: light.intensity }));
+
   return {
+    foliageMaterial,
     setLit(lit) {
-      lampLight.intensity = lit ? 7.5 : 0;
-      candleLight.intensity = lit ? 2.6 : 0;
-      fireIntensity = lit ? 4.1 : .45;
+      for (const { light, intensity } of roomLights) light.intensity = lit ? intensity : 0;
+      fireIntensity = lit ? 3.7 : .45;
       outerFlame.emissiveIntensity = lit ? 1.45 : .42;
       innerFlame.emissiveIntensity = lit ? 2.2 : .75;
-      shade.emissiveIntensity = lit ? .28 : 0;
+      shade.emissiveIntensity = lit ? .32 : 0;
       flame.emissiveIntensity = lit ? 1.7 : 0;
     },
     animate(timeMs) {

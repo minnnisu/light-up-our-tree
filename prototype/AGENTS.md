@@ -23,3 +23,5 @@ Christmas room art direction: use a slightly angled miniature room with reddish 
 Include a low brick fireplace under the window with a soft amber glow on the nearby floor. Keep the glow subtle with the room lights off and leave window and floor placement areas accessible.
 
 Outside the window, use snow-covered mountain ridges and falling snow. Leave the ridges bare and keep the near and far layers responsive to camera angle.
+
+Use diffuse warm lighting with restrained glow around the bulbs, candles, and hearth. Favor matte clay, visible walnut grain, woven fabrics, and soft ornament highlights for the miniature room.

@@ -44,7 +44,7 @@ export function createDecoration(id, lit = true) {
   group.userData.decorationId = id;
   const material = (color, metalness = .15) => new T.MeshStandardMaterial({ color, metalness, roughness: .4 });
   const main = material(item.color, id.startsWith('ball-') || id === 'topper' ? .75 : .15);
-  if(id.startsWith('ball-')) { main.metalness=.24; main.roughness=.27; }
+  if(id.startsWith('ball-')) { main.metalness=.18; main.roughness=.38; }
   if(id==='topper') { main.metalness=.42; main.roughness=.32; }
   const gold = material('#c6aa6d', .38), white = material('#f0e9da');
   const wire = material('#71684c');
@@ -153,6 +153,7 @@ export function createDecoration(id, lit = true) {
       for(let y=.14;y<length;y+=.18)bulb(x,-y);
     }
   } else {
+    main.roughness=.86; main.metalness=0; white.roughness=.69; white.metalness=0;
     const round=id==='gift-round',wide=id==='gift-rectangle',w=wide?.95:.55,h=wide?.38:.55,d=wide?.5:.55;
     mesh(round?new T.CylinderGeometry(.34,.34,h,32):new T.BoxGeometry(w,h,d),main,0,h/2);
     mesh(round?new T.CylinderGeometry(.36,.36,.07,32):new T.BoxGeometry(w+.04,.07,d+.04),main,0,h+.015);
