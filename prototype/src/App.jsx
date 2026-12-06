@@ -18,6 +18,7 @@ const foliage=new T.InstancedMesh(new T.ConeGeometry(.075,.55,5),green,4200),sno
 const ornaments=[];
 function register(group,position){group.position.copy(position);s.add(group);ornaments.push(group);r.shadowMap.needsUpdate=true;return group;}
 for(let i=0;i<72;i++){const y=.58+rand()*4,a=rand()*Math.PI*2,rad=1.5*(1-(y-.5)/4.8)+.04;const group=createDecoration(['ball-gold','ball-pearl','ball-silver'][i%3]);group.scale.setScalar((.09+rand()*.11)/.19);register(group,new T.Vector3(Math.cos(a)*rad-.9,y,Math.sin(a)*rad));}
+const teddy=register(createDecoration('plush-bear'),new T.Vector3(1.35,-.055,1));teddy.rotation.y=.28;
 let topper=register(createDecoration('topper'),new T.Vector3(-.9,5.15,0));
 const bulbMat=new T.MeshStandardMaterial({color:'#fff3d2',emissive:'#ffda9a',emissiveIntensity:5});for(let i=0;i<280;i++){const y=.4+i/280*4.6,a=i*.48,rr=1.52*(1-(y-.4)/4.95);const bulb=mesh(new T.SphereGeometry(.026,6,6),bulbMat,Math.cos(a)*rr,y,Math.sin(a)*rr,tree);bulb.castShadow=false;}
 const roomAmbient=new T.AmbientLight('#e2e7ed',1.8);s.add(roomAmbient);const sun=new T.DirectionalLight('#fff1d9',2);sun.position.set(-3,8,7);sun.shadow.radius=5;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:9,bottom:-8});sun.shadow.normalBias=.035;s.add(sun);const glow=new T.PointLight('#ffcf83',1.5,7,2);glow.position.set(-.8,2,1);s.add(glow);

@@ -5,6 +5,9 @@ export const categories = [
   { id: 'window', name: '창문' }, { id: 'gifts', name: '선물' },
 ];
 export const decorations = [
+  { id: 'plush-bear', category: 'gifts', name: '크림 테디', detail: '포근한 곰 인형', target: 'floor', color: '#d5bfa0' },
+  { id: 'plush-bunny', category: 'gifts', name: '스노우 버니', detail: '긴 귀 토끼 인형', target: 'floor', color: '#eee7da' },
+  { id: 'plush-deer', category: 'gifts', name: '윈터 루돌프', detail: '작은 순록 인형', target: 'floor', color: '#b89b7c' },
   { id: 'ball-gold', category: 'tree', name: '샴페인 골드', detail: '볼 오너먼트', target: 'tree', color: '#b49b66' },
   { id: 'ball-pearl', category: 'tree', name: '스노우 펄', detail: '볼 오너먼트', target: 'tree', color: '#e5e0d5' },
   { id: 'ball-silver', category: 'tree', name: '실버 글라스', detail: '볼 오너먼트', target: 'tree', color: '#a7afac' },
@@ -50,7 +53,38 @@ export function createDecoration(id, lit = true) {
   const box = (w, h, d, mat, x = 0, y = 0, z = 0) => mesh(new T.BoxGeometry(w, h, d), mat, x, y, z);
   const line = (points, mat = wire, radius = .009) => mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p))), Math.max(8, points.length * 3), radius, 5, false), mat);
   const bulb = (x,y,z=0) => { const b = mesh(new T.SphereGeometry(.035, 8, 6), luminous,x,y,z); b.castShadow=false; };
-  if (id.startsWith('ball-')) {
+  if (id.startsWith('plush-')) {
+    const bunny=id==='plush-bunny', deer=id==='plush-deer';
+    main.metalness=0; main.roughness=1; white.metalness=0; white.roughness=1;
+    const face=material('#3d342e',0), inner=material('#b59a82',0), scarf=material('#526554',0);
+    scarf.roughness=1;
+    const soft=(mat,x,y,z,sx,sy,sz)=>{const m=mesh(new T.SphereGeometry(1,28,20),mat,x,y,z);m.scale.set(sx,sy,sz);return m;};
+    soft(main,0,.49,0,.34,.4,.26);
+    soft(white,0,.46,.225,.235,.28,.07);
+    for(const side of [-1,1]) {
+      const arm=soft(main,side*.33,.48,.02,.13,.25,.14);arm.rotation.z=side*.27;
+      soft(main,side*.23,.145,.19,.19,.145,.24);
+      soft(white,side*.23,.145,.395,.11,.085,.035);
+      const ear=soft(main,side*.235,bunny?1.37:1.11,-.025,bunny?.115:.145,bunny?.36:.15,.10);ear.rotation.z=side*-.13;
+      const inset=soft(inner,side*.235,bunny?1.39:1.12,.06,bunny?.060:.083,bunny?.245:.085,.025);inset.rotation.z=side*-.13;
+    }
+    soft(main,0,.91,.015,.345,.30,.28);
+    soft(white,0,.80,.265,.18,.12,.08);
+    for(const side of [-1,1]) {
+      soft(face,side*.112,.945,.273,.024,.029,.014);
+      soft(white,side*.112-.006,.956,.285,.007,.008,.004);
+    }
+    soft(face,0,.845,.343,.044,.032,.022);
+    line([[0,.82,.345],[0,.79,.346],[-.035,.775,.334]],face,.008);
+    line([[0,.79,.346],[.035,.775,.334]],face,.008);
+    const collar=mesh(new T.TorusGeometry(.255,.06,10,40),scarf,0,.685,.025);collar.rotation.x=Math.PI/2;
+    const tail=soft(scarf,.15,.55,.285,.075,.19,.035);tail.rotation.z=.16;
+    soft(gold,.15,.61,.323,.026,.026,.012);
+    if(deer) for(const side of [-1,1]) {
+      line([[side*.18,1.1,-.06],[side*.25,1.3,-.06],[side*.28,1.46,-.06]],inner,.035);
+      line([[side*.25,1.3,-.06],[side*.38,1.38,-.06]],inner,.028);
+    }
+  } else if (id.startsWith('ball-')) {
     mesh(new T.SphereGeometry(.19, 24, 18), main);
     mesh(new T.CylinderGeometry(.04,.04,.05,8), gold,0,.22);
   } else if (id === 'ribbon') {

@@ -2,7 +2,11 @@ import React from 'react';
 export function DecorationIcon({item}) {
   const id=item.id, star='32,7 39,23 57,25 44,37 47,55 32,46 17,55 20,37 7,25 25,23';
   return <svg className="decoration-icon" viewBox="0 0 64 64" aria-hidden="true" style={{color:item.color}}>
-    {id.startsWith('ball-') ? <><path d="M29 9h6v8h-6z" fill="#b8a16e"/><circle cx="32" cy="35" r="21" fill="currentColor"/><ellipse cx="25" cy="27" rx="7" ry="9" fill="#fff" opacity=".45"/><path d="M20 49q20 9 29-14" fill="none" stroke="#584e3e" opacity=".16" strokeWidth="4"/></> :
+    {id.startsWith('plush-') ? <g>
+      <g fill="currentColor"><ellipse cx="32" cy="44" rx="17" ry="17"/><ellipse cx="16" cy="44" rx="6" ry="11"/><ellipse cx="48" cy="44" rx="6" ry="11"/><ellipse cx="21" cy="56" rx="10" ry="6"/><ellipse cx="43" cy="56" rx="10" ry="6"/><ellipse cx="21" cy={id==='plush-bunny'?13:17} rx="7" ry={id==='plush-bunny'?13:7}/><ellipse cx="43" cy={id==='plush-bunny'?13:17} rx="7" ry={id==='plush-bunny'?13:7}/><ellipse cx="32" cy="28" rx="19" ry="16"/></g>
+      {id==='plush-deer'&&<path d="M23 16 19 4m1 5-7-4m28 11 4-12m-1 5 7-4" stroke="#927759" strokeWidth="3" strokeLinecap="round"/>}
+      <ellipse cx="32" cy="46" rx="11" ry="10" fill="#f4eee2"/><ellipse cx="32" cy="33" rx="10" ry="7" fill="#f4eee2"/><g fill="#453c34"><circle cx="25" cy="26" r="1.8"/><circle cx="39" cy="26" r="1.8"/><ellipse cx="32" cy="31" rx="2.7" ry="2"/></g><path d="M32 33v3m-3 0q3 3 6 0" stroke="#453c34" fill="none"/><path d="M19 39q13 6 26 0m-5 2-1 11" stroke="#526554" fill="none" strokeWidth="5"/>
+    </g> : id.startsWith('ball-') ? <><path d="M29 9h6v8h-6z" fill="#b8a16e"/><circle cx="32" cy="35" r="21" fill="currentColor"/><ellipse cx="25" cy="27" rx="7" ry="9" fill="#fff" opacity=".45"/><path d="M20 49q20 9 29-14" fill="none" stroke="#584e3e" opacity=".16" strokeWidth="4"/></> :
     id==='ribbon' ? <g fill="currentColor"><path d="M31 29C5 3 2 40 29 34L18 55l13-5 4-17 9 22 10-2-15-20C66 42 61 3 35 29Z"/><circle cx="33" cy="30" r="6" fill="#c6aa6d"/></g> :
     id==='pinecone' ? <g fill="currentColor" stroke="#b99b76" strokeWidth="1.5"><ellipse cx="32" cy="34" rx="16" ry="23"/>{[20,29,38,47].map(y=><path key={y} d={`M18 ${y}l9 6 5-6 6 6 9-6`}/>)}</g> :
     ['topper','paper-star','star-light'].includes(id) ? <><path d="M32 0v12" stroke="#b8a16e"/><polygon points={star} fill="currentColor" stroke={id==='star-light'?'#fff1a8':'none'} strokeWidth="3"/><path d="M32 7v29l25-11-25 21-15 9 15-19L7 25" fill="#fff" opacity=".2"/></> :
