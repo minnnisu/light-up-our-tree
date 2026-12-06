@@ -18,7 +18,7 @@ Room lighting preference: use translucent surfaces on the desktop decoration pan
 
 Graphics art direction: follow the December 2026 graphics brief. Build an original, warm miniature room inspired by the rounded silhouettes and readable proportions of Animal Crossing: New Horizons. Use a cream inventory, matte pale timber, soft green foliage, and restrained gold and cranberry accents. Use a wide, softly lit view from roughly 30–40 degrees above the room.
 
-Tree art direction: use six rounded, overlapping foliage tiers, scattered patches of snow, individually readable ornaments, and a muted-gold fringed garland. Keep the tree surface and each attachment aligned with the same canopy profile. Reduce the visual density of ornaments and bulbs so that the silhouette reads at mobile size.
+Tree art direction: use full, overlapping branches in deep forest and olive greens, with downward-sweeping needle tips visible from the front and at an angle without decorations or tree lighting. Keep a continuous taper toward the crown. Default decorations are large gold and white snowflakes, softly glowing vertical icicles, warm bulbs, and a bright eight-point star. Keep the gold garland available in the catalog. Attach decorations to the visible foliage surface.
 
 Keep the low brick fireplace, four cream-cuffed stockings (diagonal plaid, cream with colored dots, red with holly, dark green), and the blue snowy night window. Keep the bare mountain ridges responsive to the camera angle. Let the fireplace, lamp, and candles warm nearby surfaces gently. Use quiet wood grain and woven fabric details so the main shapes read first.
 

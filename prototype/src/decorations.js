@@ -30,10 +30,10 @@ export const decorations = [
   { id: 'gift-rectangle', category: 'gifts', name: '직사각형 선물 박스', target: 'floor', color: '#d5ae58' },
 ];
 export const decorationById = Object.fromEntries(decorations.map(item => [item.id, item]));
-export function starGeometry(radius = .32, innerRatio = .44) {
+export function starGeometry(radius = .32, innerRatio = .44, points = 5) {
   const shape = new T.Shape();
-  for (let i = 0; i < 10; i++) {
-    const angle = i * Math.PI / 5 + Math.PI / 2, r = radius * (i % 2 ? innerRatio : 1);
+  for (let i = 0; i < points * 2; i++) {
+    const angle = i * Math.PI / points + Math.PI / 2, r = radius * (i % 2 ? innerRatio : 1);
     shape[i ? 'lineTo' : 'moveTo'](Math.cos(angle) * r, Math.sin(angle) * r);
   }
   shape.closePath();
@@ -47,7 +47,6 @@ export function createDecoration(id, lit = true) {
   const material = (color, metalness = .15) => new T.MeshStandardMaterial({ color, metalness, roughness: .56 });
   const main = material(item.color, .12);
   if(id.startsWith('ball-')) { main.metalness=.18; main.roughness=.51; }
-  if(id==='topper') { main.metalness=.42; main.roughness=.48; }
   const gold = material('#c6aa6d', .38), white = material('#f0e9da');
   const wire = material('#71684c');
   const luminous = material(lit ? '#fff0be' : '#817c71');
@@ -164,9 +163,15 @@ export function createDecoration(id, lit = true) {
       const scale=mesh(new T.SphereGeometry(.07,7,5),main,Math.cos(a)*radius,(row-2)*.08,Math.sin(a)*radius);
       scale.scale.set(1,.45,1);scale.rotation.z=Math.cos(a)*.3;
     }
-  } else if (['topper','paper-star','star-light'].includes(id)) {
-    mesh(starGeometry(id==='topper'?.19:.32,id==='topper'?.24:.44),id==='star-light'?luminous:main);
-    if(id!=='topper') line([[0,.32,0],[0,.65,0]],white,.006);
+  } else if (id === 'topper') {
+    luminous.emissiveIntensity = lit ? 2.8 : 0;
+    mesh(starGeometry(.31, .32, 8), luminous).castShadow = false;
+    const reverseStar = mesh(starGeometry(.28, .32, 8), luminous);
+    reverseStar.rotation.y = Math.PI / 2;
+    reverseStar.castShadow = false;
+  } else if (['paper-star','star-light'].includes(id)) {
+    mesh(starGeometry(),id==='star-light'?luminous:main);
+    line([[0,.32,0],[0,.65,0]],white,.006);
   } else if (id === 'snowflake') {
     for(let i=0;i<6;i++) {
       const a=i*Math.PI/3, point=(r,angle)=>[Math.sin(angle)*r,Math.cos(angle)*r,.01];
@@ -209,4 +214,21 @@ export function disposeDecoration(group) {
   const materials = new Set();
   group.traverse(o => { o.geometry?.dispose(); if(o.material) materials.add(o.material); });
   materials.forEach(m=>m.dispose());
+}
+
+export function createTreeIcicle(length) {
+  const group = new T.Group();
+  const ice = new T.MeshStandardMaterial({ color: '#ecf5ff', metalness: .15, roughness: .27 });
+  const glowingIce = ice.clone();
+  glowingIce.emissive.set('#d9eaff');
+  glowingIce.emissiveIntensity = 1.7;
+  const profile = [[0, -1], [.016, -.83], [.031, -.58], [.026, -.42], [.048, -.15], [.036, -.08], [0, -.08]];
+  const crystal = new T.Mesh(new T.LatheGeometry(profile.map(([radius, y]) => new T.Vector2(radius, y * length)), 7), glowingIce);
+  const hook = new T.Mesh(new T.CylinderGeometry(.008, .008, .08 * length, 6), ice);
+  hook.position.y = -.04 * length;
+  const stem = new T.Mesh(new T.CylinderGeometry(.007, .007, .16, 6), ice);
+  stem.rotation.x = Math.PI / 2;
+  stem.position.z = -.08;
+  group.add(crystal, hook, stem);
+  return group;
 }

@@ -15,7 +15,7 @@ test('every catalog item produces a finite, nonempty 3D decoration', () => {
 });
 
 test('decoration lights emit only when enabled', () => {
-  for (const id of ['led', 'curtain', 'star-light']) {
+  for (const id of ['led', 'curtain', 'star-light', 'topper']) {
     for (const lit of [false, true]) {
       const group = createDecoration(id, lit);
       const bulbs = group.children.filter(m => m.material.userData.decorationLight);

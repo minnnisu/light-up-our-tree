@@ -1,4 +1,5 @@
 import { canopyRadius, treeBase, treeTip, treeFootprint } from './treeProfile.js';
+import { createBranchGeometry } from './treeBranches.js';
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import * as T from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -6,7 +7,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {categories, decorations, decorationById, createDecoration, disposeDecoration} from './decorations';
+import {categories, decorations, decorationById, createDecoration, createTreeIcicle, disposeDecoration} from './decorations';
 import {DecorationIcon} from './DecorationIcon';
 import {buildRoom} from './room';
 
@@ -15,18 +16,24 @@ function Room({api,catalog,onPlaced,onCancel,onSelected}){const host=useRef();us
 const mat=(color,metalness=0,roughness=.7)=>new T.MeshStandardMaterial({color,metalness,roughness});const wood=mat('#967252'),snow=mat('#fff4da');
 const mesh=(g,m,x,y,z,p=s)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;};
 const room=buildRoom(s);
-let seed=719;const rand=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};const tree=new T.Group();tree.position.x=-.9;s.add(tree);mesh(new T.CylinderGeometry(1.76,1.8,.08,64),snow,0,.03,0,tree);mesh(new T.CylinderGeometry(.16,.23,.6,12),wood,0,.3,0,tree);
-// Use the visible surface for placement, including the rounded tier edges.
+const foliageOnly = import.meta.env.DEV && new URLSearchParams(location.search).has('foliage-only');
+if (foliageOnly) c.position.x = ctrl.target.x;
+const tree = new T.Group();
+tree.position.x = -.9;
+s.add(tree);
+mesh(new T.CylinderGeometry(1.76,1.8,.08,64),snow,0,.03,0,tree);
+mesh(new T.CylinderGeometry(.16,.23,.6,12),wood,0,.3,0,tree);
+// Fill the gaps between the outer branch sprays with a shaded inner canopy.
 const canopyGeometry = new T.CylinderGeometry(1, 1, treeTip - treeBase, 90, 144, true);
 const vertices = canopyGeometry.attributes.position;
 const colors = [];
-const lightGreen = new T.Color('#91bba0');
-const deepGreen = new T.Color('#4c8267');
+const lightGreen = new T.Color('#34513b');
+const deepGreen = new T.Color('#192f24');
 const color = new T.Color();
 for (let i = 0; i < vertices.count; i++) {
   const y = vertices.getY(i) + (treeBase + treeTip) / 2;
   const angle = Math.atan2(vertices.getZ(i), vertices.getX(i));
-  const radius = canopyRadius(y, angle);
+  const radius = canopyRadius(y, angle) * .84;
   vertices.setXYZ(i, Math.cos(angle) * radius, y, Math.sin(angle) * radius);
   const slope = canopyRadius(y + .03, angle) - canopyRadius(y - .03, angle);
   color.copy(deepGreen).lerp(lightGreen, T.MathUtils.clamp(.39 + y * .045 - slope * 2, 0, 1));
@@ -35,33 +42,50 @@ for (let i = 0; i < vertices.count; i++) {
 canopyGeometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
 canopyGeometry.computeVertexNormals();
 const canopy = mesh(canopyGeometry, room.foliageMaterial, 0, 0, 0, tree);
-const snowPatches = new T.InstancedMesh(new T.SphereGeometry(1, 14, 10), snow, 26);
-const patch = new T.Object3D();
-for (let i = 0; i < snowPatches.count; i++) {
-  const y = 1.0 + (i % 6) * .66 + rand() * .11;
-  const angle = i * 2.39996;
-  const radius = canopyRadius(y, angle) - .045;
-  patch.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-  patch.rotation.set(0, -angle, -.35);
-  patch.scale.set(.063 + rand() * .045, .04, .085 + rand() * .065);
-  patch.updateMatrix();
-  snowPatches.setMatrixAt(i, patch.matrix);
+const branches = mesh(createBranchGeometry(), room.foliageMaterial, 0, 0, 0, tree);
+const foliage = [branches, canopy];
+tree.updateMatrixWorld(true);
+const surfaceRay = new T.Raycaster();
+function treeSurfaceAt(height, angle, clearance = 0) {
+  const outward = new T.Vector3(Math.cos(angle), 0, Math.sin(angle));
+  surfaceRay.set(new T.Vector3(tree.position.x, height, 0).addScaledVector(outward, 3), outward.clone().negate());
+  const hit = surfaceRay.intersectObjects(foliage)[0];
+  return hit?.point.addScaledVector(outward, clearance);
 }
-snowPatches.receiveShadow = true;
-tree.add(snowPatches);
-const topperPosition = new T.Vector3(tree.position.x, treeTip + .19, 0);
+
+const topperPosition = new T.Vector3(tree.position.x, treeTip + .23, 0);
 const ornaments=[];
 function register(group,position){group.position.copy(position);s.add(group);ornaments.push(group);r.shadowMap.needsUpdate=true;return group;}
-const treeBallPalette=['ball-red','ball-green','ball-gold','ball-red','ball-green','ball-gold','ball-red','ball-green','ball-pearl','ball-silver'];
-for (let i = 0; i < 30; i++) {
-  const y = .89 + (i % 6) * .62 + (rand() - .5) * .18;
-  const angle = i * 2.39996;
-  const radius = canopyRadius(y, angle) + .08;
-  const group = createDecoration(treeBallPalette[i % treeBallPalette.length]);
-  group.scale.setScalar(.60 + rand() * .20);
-  register(group, new T.Vector3(tree.position.x + Math.cos(angle) * radius, y, Math.sin(angle) * radius));
+if (!foliageOnly) {
+  for (let i = 0; i < 18; i++) {
+    const height = 1.02 + i * .193;
+    const angle = i * 2.39996 + .65;
+    const position = treeSurfaceAt(height, angle, .155);
+    if (!position) continue;
+    const flake = createDecoration('snowflake');
+    const surface = flake.children[0].material;
+    surface.color.set(i % 2 ? '#faf5e8' : '#ebc36a');
+    surface.metalness = i % 2 ? .08 : .26;
+    flake.scale.setScalar(.80 + (1 - i / 18) * .30);
+    const stem = new T.Mesh(new T.CylinderGeometry(.009, .009, .19 / flake.scale.x, 6), surface);
+    stem.rotation.x = Math.PI / 2;
+    stem.position.z = -.095 / flake.scale.x;
+    flake.add(stem);
+    flake.rotation.set(-.3, Math.PI / 2 - angle, i * .35, 'YXZ');
+    register(flake, position);
+  }
+
+  for (let i = 0; i < 16; i++) {
+    const height = 1.10 + i * .212;
+    const angle = i * 2.39996 + 2.05;
+    const length = .43 + (i % 4) * .052;
+    const position = treeSurfaceAt(height, angle, .15);
+    if (position) {
+      const icicle = register(createTreeIcicle(length), position);
+      icicle.rotation.y = Math.PI / 2 - angle;
+    }
+  }
 }
-register(createDecoration('garland'),new T.Vector3(-.9,0,0));
 const gifts=[
   ['gift-square',-2.74,.28,.37],['gift-round',-2.49,1.03,-.2],
   ['gift-rectangle',-1.92,1.45,.24],['gift-square',.38,.61,-.4],
@@ -69,18 +93,21 @@ const gifts=[
 for(const [id,x,z,rotation] of gifts){
   register(createDecoration(id),new T.Vector3(x,-.055,z)).rotation.y=rotation;
 }
-let topper = register(createDecoration('topper'), topperPosition);
-const bulbGeometry = new T.SphereGeometry(.035, 10, 8);
-const bulbPalette = ['#ffe2a3', '#edbd69', '#df8e80'].map(color =>
-  new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.65, roughness: .55 }),
+let topper = foliageOnly ? null : register(createDecoration('topper'), topperPosition);
+const bulbPalette = ['#fff1c6', '#ffcf80'].map(color =>
+  new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2, roughness: .55 }),
 );
-for (let i = 0; i < 66; i++) {
-  const y = .74 + i / 65 * 3.91;
-  const angle = i * .57;
-  const radius = canopyRadius(y, angle) + .045;
-  const bulb = mesh(bulbGeometry, bulbPalette[i % bulbPalette.length],
-    Math.cos(angle) * radius, y, Math.sin(angle) * radius, tree);
-  bulb.castShadow = false;
+if (!foliageOnly) {
+  const bulbGeometry = new T.SphereGeometry(.035, 10, 8);
+  for (let i = 0; i < 66; i++) {
+    const height = .76 + i / 65 * 3.88;
+    const angle = i * .57;
+    const position = treeSurfaceAt(height, angle, .055);
+    if (!position) continue;
+    const bulb = mesh(bulbGeometry, bulbPalette[i % bulbPalette.length],
+      position.x - tree.position.x, position.y, position.z, tree);
+    bulb.castShadow = false;
+  }
 }
 const roomAmbient = new T.HemisphereLight('#fff7e9', '#b6a293', 1.85);
 const keyLight = new T.DirectionalLight('#fff2e1', 1.85);
@@ -92,6 +119,7 @@ Object.assign(keyLight.shadow.camera, { left: -7, right: 7, top: 6, bottom: -6, 
 keyLight.shadow.normalBias = .035;
 const treeGlow = new T.PointLight('#ffcb94', .48, 8, 2);
 treeGlow.position.set(-.8, 2, 2.5);
+treeGlow.visible = !foliageOnly;
 s.add(roomAmbient, keyLight, keyLight.target, treeGlow);
 const litAmbient = roomAmbient.intensity;
 const litKey = keyLight.intensity;
@@ -132,7 +160,7 @@ function removePicked(){if(!picked)return false;const group=picked;clearPicked()
 function locate(e){
   setRay(e);const item=decorationById[selected];
   if(item.target==='tree'||item.target==='topper'){
-    const hit=ray.intersectObject(canopy)[0];if(!hit)return null;
+    const hit=ray.intersectObjects(foliage)[0];if(!hit)return null;
     if(selected==='garland')return new T.Vector3(-.9,0,0);
     if(item.target==='topper')return topperPosition;
     const point=tree.worldToLocal(hit.point.clone());
@@ -172,7 +200,7 @@ api.current={choose,removePicked,clearPicked,light:setLighting,reset:resetCamera
     c.zoom=1;
     c.clearViewOffset();
   }
-}}ctrl.update();room.animate(time);animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',resize);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);ctrl.dispose();keyLight.dispose();room.dispose();snowPatches.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
+}}ctrl.update();room.animate(time);animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',resize);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);ctrl.dispose();keyLight.dispose();room.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
 export function App(){
   const api=useRef();
   const catalog=useRef();
