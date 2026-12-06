@@ -13,51 +13,51 @@ const mat=(color,metalness=0,roughness=.7)=>new T.MeshStandardMaterial({color,me
 const mesh=(g,m,x,y,z,p=s)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;};
 const room=buildRoom(s);
 let seed=719;const rand=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};const tree=new T.Group();tree.position.x=-.9;s.add(tree);mesh(new T.CylinderGeometry(1.65,1.68,.08,64),snow,0,.03,0,tree);mesh(new T.CylinderGeometry(.16,.23,.6,12),wood,0,.3,0,tree);
-// Overlapping branch tips form soft tiers within the existing placement cone.
-const foliageGeometry = new T.SphereGeometry(1, 14, 9);
-const tierCount = 12;
-const branchesPerTier = 13;
-const foliage = new T.InstancedMesh(foliageGeometry, room.foliageMaterial, tierCount * branchesPerTier);
-const tufts = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), room.foliageMaterial, 960);
-const snowTips = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), snow, 135);
+// Broad, drooping sprays define the tree. Thin overlapping tips soften the edges.
+const tierCount = 15;
+const branchesPerTier = 18;
+const foliage = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8), room.foliageMaterial, tierCount * branchesPerTier);
+const tufts = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), room.foliageMaterial, 2350);
+const snowTips = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), snow, 105);
 const dummy = new T.Object3D();
-const greens = ['#34553d', '#3b6043', '#416547', '#466a48'].map(color => new T.Color(color));
+const greens = ['#36533b', '#3e6044', '#48694a', '#526e4c'].map(color => new T.Color(color));
 for (let tier = 0; tier < tierCount; tier++) {
-  const y = .62 + tier * .383;
+  const y = .65 + tier * .301;
   const radius = 1.53 * (1 - (y - .4) / 4.95);
   for (let branch = 0; branch < branchesPerTier; branch++) {
-    const angle = branch / branchesPerTier * Math.PI * 2 + tier * .24;
-    const reach = radius * (.62 + rand() * .045);
-    dummy.position.set(Math.cos(angle) * reach, y + (rand() - .5) * .085, Math.sin(angle) * reach);
-    dummy.rotation.set(0, -angle, .32);
-    dummy.scale.set(radius * (.35 + rand() * .045), .247 + rand() * .042, radius * .31 + .033);
+    const angle = branch / branchesPerTier * Math.PI * 2 + tier * .34;
+    const reach = radius * (.56 + rand() * .075);
+    dummy.position.set(Math.cos(angle) * reach, y + (rand() - .5) * .095, Math.sin(angle) * reach);
+    dummy.rotation.set(0, -angle, -.30 - rand() * .14);
+    dummy.scale.set(radius * (.40 + rand() * .028), .179 + rand() * .049, radius * .23 + .045);
     dummy.updateMatrix();
     const index = tier * branchesPerTier + branch;
     foliage.setMatrixAt(index, dummy.matrix);
     foliage.setColorAt(index, greens[Math.floor(rand() * greens.length)]);
   }
 }
-// Smaller tufts bridge the seams without losing the tiered silhouette.
 for (let i = 0; i < tufts.count; i++) {
-  const y = .55 + rand() * 4.43;
-  const radius = 1.53 * (1 - (y - .4) / 4.95);
+  const tier = Math.floor(rand() * tierCount);
+  const center = .65 + tier * .301;
+  const radius = 1.53 * (1 - (center - .4) / 4.95);
   const angle = rand() * Math.PI * 2;
-  const reach = radius * (.71 + rand() * .23);
-  const size = .034 + rand() * .034;
+  const reach = radius * (.64 + rand() * .29);
+  const y = center + .16 - .19 * (reach / radius) + (rand() - .5) * .17;
+  const size = .039 + rand() * .031;
   dummy.position.set(Math.cos(angle) * reach, y, Math.sin(angle) * reach);
-  dummy.rotation.set(0, -angle, .47 + rand() * .26);
-  dummy.scale.set(size, size * (1.45 + rand() * .70), size);
+  dummy.rotation.set(0, -angle, -.43 - rand() * .23);
+  dummy.scale.set(size * (1.85 + rand() * .85), size * .65, size * .81);
   dummy.updateMatrix();
   tufts.setMatrixAt(i, dummy.matrix);
   tufts.setColorAt(i, greens[Math.floor(rand() * greens.length)]);
 }
 for (let i = 0; i < snowTips.count; i++) {
   const tier = Math.floor(rand() * tierCount);
-  const base = .62 + tier * .383;
+  const base = .65 + tier * .301;
   const radius = 1.53 * (1 - (base - .4) / 4.95);
   const angle = rand() * Math.PI * 2;
   const reach = radius * (.79 + rand() * .14);
-  dummy.position.set(Math.cos(angle) * reach, base + .13 + rand() * .065, Math.sin(angle) * reach);
+  dummy.position.set(Math.cos(angle) * reach, base + .065 + rand() * .06, Math.sin(angle) * reach);
   dummy.rotation.set(0, -angle, .10);
   const size = .013 + rand() * .022;
   dummy.scale.set(size * 1.45, size * .58, size);

@@ -47,45 +47,60 @@ export function buildRoom(scene) {
     }
   });
 
+  function paintWoodGrain(ctx, x, y, width, height, grainCount) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, width, height);
+    ctx.clip();
+    for (let i = 0; i < grainCount; i++) {
+      const startX = x - width * .35 + random() * width;
+      const startY = y + random() * height;
+      const length = width * (.38 + random() * .68);
+      const bend = (random() - .5) * height * .14;
+      const color = random() < .62 ? '61, 29, 24' : '243, 191, 153';
+      const grain = ctx.createLinearGradient(startX, 0, startX + length, 0);
+      grain.addColorStop(0, `rgba(${color}, 0)`);
+      grain.addColorStop(.37, `rgba(${color}, .12)`);
+      grain.addColorStop(.62, `rgba(${color}, .09)`);
+      grain.addColorStop(1, `rgba(${color}, 0)`);
+      ctx.strokeStyle = grain;
+      ctx.lineWidth = .48 + random() * 1.15;
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.bezierCurveTo(startX + length * .3, startY + bend, startX + length * .67, startY - bend, startX + length, startY);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   const flooring = makeTexture(768, 768, (ctx) => {
-    ctx.fillStyle = '#5f3e31';
+    ctx.fillStyle = '#664236';
     ctx.fillRect(0, 0, 768, 768);
     for (let row = 0; row < 12; row++) {
       const y = row * 64;
       for (let col = -1; col < 3; col++) {
         const x = col * 256 + (row % 3) * 85;
-        ctx.fillStyle = `hsl(${19 + random() * 6} 38% ${28 + random() * 4}%)`;
-        ctx.fillRect(x + 1, y + 1, 254, 62);
-        for (let i = 0; i < 18; i++) {
-          const startX = x + 4 + random() * 135;
-          const startY = y + 3 + random() * 58;
-          const length = 10 + random() * 100;
-          ctx.strokeStyle = random() < .5 ? '#efbb9216' : '#351b151b';
-          ctx.lineWidth = 1.3 + random() * 1.1;
-          ctx.beginPath();
-          ctx.moveTo(startX, startY);
-          ctx.quadraticCurveTo(startX + length * .6, startY + 2, startX + length, startY);
-          ctx.stroke();
-        }
+        const hue = 15 + random() * 3;
+        const tone = 35 + random() * 3;
+        const stain = ctx.createLinearGradient(x, y, x + 84, y + 64);
+        stain.addColorStop(0, `hsl(${hue} 33% ${tone + .8}%)`);
+        stain.addColorStop(.46, `hsl(${hue} 33% ${tone + 1.7}%)`);
+        stain.addColorStop(1, `hsl(${hue} 34% ${tone - .9}%)`);
+        ctx.fillStyle = stain;
+        ctx.fillRect(x + .6, y + .7, 254.8, 62.6);
+        paintWoodGrain(ctx, x + .6, y + .7, 254.8, 62.6, 24);
       }
     }
   });
 
   const woodGrain = makeTexture(512, 256, (ctx) => {
-    ctx.fillStyle = '#d7b9a7';
+    const stain = ctx.createLinearGradient(0, 0, 410, 256);
+    stain.addColorStop(0, '#dec2b2');
+    stain.addColorStop(.44, '#d4b3a0');
+    stain.addColorStop(1, '#c9a391');
+    ctx.fillStyle = stain;
     ctx.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 370; i++) {
-      const x = -180 + random() * 560;
-      const y = random() * 256;
-      const length = 45 + random() * 300;
-      const bend = (random() - .5) * 10;
-      ctx.strokeStyle = random() < .5 ? '#69463725' : '#fff2d736';
-      ctx.lineWidth = .55 + random() * 1.6;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.bezierCurveTo(x + length * .4, y + bend, x + length * .7, y - bend, x + length, y);
-      ctx.stroke();
-    }
+    paintWoodGrain(ctx, 0, 0, 512, 256, 150);
   });
 
   const weave = makeTexture(256, 256, (ctx) => {
@@ -104,17 +119,22 @@ export function buildRoom(scene) {
     }
   });
 
-  const needleGrain = makeTexture(64, 64, (ctx) => {
-    ctx.fillStyle = '#989898';
-    ctx.fillRect(0, 0, 64, 64);
-    ctx.lineWidth = 1;
-    for (let x = 2; x < 64; x += 4) {
-      const lift = x % 3 + 1;
-      ctx.strokeStyle = x % 8 === 2 ? '#cdcdcd' : '#777777';
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.bezierCurveTo(x + lift, 21, x - lift, 43, x, 64);
-      ctx.stroke();
+  const needleGrain = makeTexture(128, 96, (ctx) => {
+    ctx.fillStyle = '#d2d0c2';
+    ctx.fillRect(0, 0, 128, 96);
+    for (let row = -1; row < 4; row++) {
+      const spine = row * 32 + 16;
+      for (let x = -8; x < 132; x += 5) {
+        for (const side of [-1, 1]) {
+          const length = 6 + random() * 11;
+          ctx.strokeStyle = random() < .55 ? '#8e998265' : '#fff5d75b';
+          ctx.lineWidth = .7 + random() * .75;
+          ctx.beginPath();
+          ctx.moveTo(x, spine);
+          ctx.quadraticCurveTo(x + length * .52, spine + side * 3, x + length, spine + side * length * .69);
+          ctx.stroke();
+        }
+      }
     }
   });
 
@@ -208,13 +228,13 @@ export function buildRoom(scene) {
     return material({ map: texture, bumpMap: texture, bumpScale, ...options });
   }
 
-  const foliageMaterial = material({ color: '#ffffff', roughness: .96, bumpMap: needleGrain, bumpScale: .003 });
-  const walnut = texturedSurface(woodGrain, .012, { color: '#82513a', roughness: .78 });
-  const edging = texturedSurface(woodGrain, .011, { color: '#ac7758', roughness: .76 });
+  const foliageMaterial = texturedSurface(needleGrain, .0035, { color: '#ffffff', roughness: .92 });
+  const walnut = texturedSurface(woodGrain, .0025, { color: '#885542', roughness: .84 });
+  const edging = texturedSurface(woodGrain, .0025, { color: '#a56c51', roughness: .83 });
   const brass = material({ color: '#c29a62', metalness: .31, roughness: .58 });
   const cream = material({ color: '#ebcfaa', roughness: .73 });
   const fabric = material({ map: repeat(plaid, 3, 2), bumpMap: repeat(weave, 5, 4), bumpScale: .007, roughness: .98 });
-  const floor = pane(20, 16, texturedSurface(repeat(flooring, 2.5, 2.3), .004, { roughness: .77 }), 0, -.061, 2);
+  const floor = pane(20, 16, texturedSurface(repeat(flooring, 2.5, 2.3), .0015, { roughness: .86 }), 0, -.061, 2);
   floor.rotation.x = -Math.PI / 2;
   pane(20, 9, texturedSurface(repeat(brick, 4, 3), .011), 2, 4.44, -2.62);
   pane(14, 9, texturedSurface(repeat(brick, 2.8, 3), .011), -5.2, 4.44, 4.38).rotation.y = Math.PI / 2;

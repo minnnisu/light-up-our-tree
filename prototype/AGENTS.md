@@ -31,3 +31,7 @@ Hang four cream-cuffed stockings on the left wall in this order: diagonal plaid,
 Keep the room stylized like a handcrafted miniature. Use rounded, visibly layered tree foliage and softly rounded gift boxes. Keep wall and floor detail muted and let fabric patterns and warm, diffuse light carry the scene.
 
 Keep the room fill subdued so corners and areas outside the local light pools read darker. Preserve soft transitions around the warmly lit tree, lamp and fireplace.
+
+Use warm reddish-brown wood with soft, long grain, subtle plank seams, and a matte finish on the floor and furniture.
+
+Use overlapping, downward-swept evergreen sprays with fine needle texture. Wrap the tree in a wide muted-gold garland with short hanging fringe.

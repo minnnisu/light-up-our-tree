@@ -14,7 +14,7 @@ export const decorations = [
   { id: 'ball-silver', category: 'tree', name: '실버 글라스', detail: '볼 오너먼트', target: 'tree', color: '#a7afac' },
   { id: 'ball-red', category: 'tree', name: '크랜베리 레드', detail: '볼 오너먼트', target: 'tree', color: '#bd5148' },
   { id: 'ball-green', category: 'tree', name: '포레스트 그린', detail: '볼 오너먼트', target: 'tree', color: '#39734a' },
-  { id: 'garland', category: 'tree', name: '골드 가랜드', detail: '트리 둘레 장식', target: 'tree', color: '#c6aa6d' },
+  { id: 'garland', category: 'tree', name: '골드 가랜드', detail: '트리 둘레 장식', target: 'tree', color: '#d2a25d' },
   { id: 'ribbon', category: 'tree', name: '리본', target: 'tree', color: '#a23f42' },
   { id: 'pinecone', category: 'tree', name: '솔방울', target: 'tree', color: '#826044' },
   { id: 'topper', category: 'tree', name: '별 모양 꼭대기 장식', target: 'topper', color: '#b49b66' },
@@ -101,18 +101,55 @@ export function createDecoration(id, lit = true) {
     mesh(new T.SphereGeometry(.19, 24, 18), main);
     mesh(new T.CylinderGeometry(.04,.04,.05,8), gold,0,.22);
   } else if (id === 'garland') {
-    const points = [];
-    for (let i = 0; i <= 360; i++) {
-      const t = i / 360, y = .42 + t * 4.58;
-      const radius = 1.52 * (1 - t) + .035;
-      const angle = t * Math.PI * 2 * 7;
-      points.push([Math.cos(angle) * radius, y, Math.sin(angle) * radius]);
-      if (i % 8 === 0 && i < 360) {
-        const bead = mesh(new T.SphereGeometry(.021, 8, 6), gold, Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-        bead.castShadow = false;
-      }
+    main.color.set('#ba8a43');
+    main.metalness = .16;
+    main.roughness = .74;
+    main.side = T.DoubleSide;
+    gold.color.set('#dcb16a');
+    gold.metalness = .23;
+    gold.roughness = .67;
+    gold.side = T.DoubleSide;
+
+    const turns = 5.25;
+    const startHeight = .59;
+    const endHeight = 4.68;
+    const point = (t, drop = 0, relief = 0) => {
+      const y = startHeight + t * (endHeight - startHeight);
+      const angle = .36 + t * Math.PI * 2 * turns;
+      const radius = 1.53 * (1 - (y - .4) / 4.95) + .055 + relief;
+      return [Math.cos(angle) * radius, y - drop, Math.sin(angle) * radius];
+    };
+
+    const path = [];
+    const band = [];
+    const fringe = [];
+    const steps = 560;
+    for (let i = 0; i <= steps; i++) path.push(point(i / steps));
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      const next = (i + 1) / steps;
+      const width = .091 - .029 * t;
+      const a = point(t);
+      const b = point(next);
+      const c = point(t, width * .44, .007);
+      const d = point(next, width * .44, .007);
+      band.push(...a, ...c, ...b, ...b, ...c, ...d);
+
+      const looseEnd = width * (.89 + .18 * Math.sin(i * 2.4));
+      const left = point(t + .13 / steps, width * .25, .010);
+      const right = point(next - .13 / steps, width * .25, .010);
+      const tipLeft = point(t + .31 / steps, looseEnd, .023);
+      const tipRight = point(next + .02 / steps, looseEnd - .005, .024);
+      fringe.push(...left, ...tipLeft, ...right, ...right, ...tipLeft, ...tipRight);
     }
-    line(points, gold, .016);
+    for (const [vertices, surface] of [[band, main], [fringe, gold]]) {
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+      geometry.computeVertexNormals();
+      mesh(geometry, surface).castShadow = false;
+    }
+    const cord = new T.CatmullRomCurve3(path.map(([x, y, z]) => new T.Vector3(x, y, z)));
+    mesh(new T.TubeGeometry(cord, steps, .010, 5, false), gold).castShadow = false;
   } else if (id === 'ribbon') {
     for (const sign of [-1,1]) {
       const loop = mesh(new T.TorusGeometry(.14,.055,8,24),main,sign*.15,.03); loop.scale.set(1.2,.75,.55); loop.rotation.z=sign*.35;
