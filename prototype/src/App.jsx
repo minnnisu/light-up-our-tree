@@ -11,7 +11,8 @@ import {categories, decorations, decorationById, createDecoration, createTreeIci
 import {DecorationIcon} from './DecorationIcon';
 import {buildRoom, windowOpening} from './room';
 
-const DEFAULT_BRIGHTNESS = 70;
+const DEFAULT_BRIGHTNESS = 30;
+const REFERENCE_BRIGHTNESS = 70;
 function Room({api,catalog,onPlaced,onCancel,onSelected}){const host=useRef();useEffect(()=>{const el=host.current,s=new T.Scene();s.background=new T.Color('#e9dbb8');const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.0;el.appendChild(r.domElement);const c=new T.PerspectiveCamera(32,1,.1,60);const ctrl=new OrbitControls(c,r.domElement);const resetCamera=()=>{c.position.set(5.8,10.5,13);ctrl.target.set(.25,2.05,0);};resetCamera();ctrl.enableDamping=true;ctrl.enablePan=false;ctrl.minDistance=6;ctrl.maxDistance=24;ctrl.minPolarAngle=.63;ctrl.maxPolarAngle=1.4;ctrl.minAzimuthAngle=-.8;ctrl.maxAzimuthAngle=1.1;
 const mat=(color,metalness=0,roughness=.7)=>new T.MeshStandardMaterial({color,metalness,roughness});const wood=mat('#967252'),snow=mat('#fff4da');
 const mesh=(g,m,x,y,z,p=s)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;};
@@ -132,7 +133,7 @@ const litKey = keyLight.intensity;
 const dimAmbient = .28;
 let roomLit = true;
 function setLighting(enabled, brightness) {
-  const strength = enabled ? brightness / DEFAULT_BRIGHTNESS : 0;
+  const strength = enabled ? brightness / REFERENCE_BRIGHTNESS : 0;
   roomAmbient.intensity = dimAmbient + (litAmbient - dimAmbient) * strength;
   keyLight.intensity = litKey * strength;
   if (roomLit === enabled) return;
@@ -142,6 +143,7 @@ function setLighting(enabled, brightness) {
   s.background.set(enabled ? '#e9dbb8' : '#171d29');
   r.shadowMap.needsUpdate = true;
 }
+setLighting(true, DEFAULT_BRIGHTNESS);
 const mobileLayout=window.matchMedia('(max-width: 800px)');
 const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.16,.65,1.12);composer.addPass(bloom);composer.addPass(new OutputPass());let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};const ro=new ResizeObserver(resize);ro.observe(el);ro.observe(catalog.current);mobileLayout.addEventListener('change',resize);r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
 

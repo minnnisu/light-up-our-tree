@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createDecoration } from './decorations.js';
 
 function makeTexture(width, height, paint) {
   const canvas = document.createElement('canvas');
@@ -400,24 +401,55 @@ export function buildRoom(scene) {
   let fireIntensity = litFireIntensity;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Turn this assembly toward the tree along the left wall.
-  const cabinetBody = texturedSurface(woodGrain, 0, { color: '#795246', roughness: .84 });
-  const cabinetTrim = texturedSurface(woodGrain, 0, { color: '#946950', roughness: .83 });
-  const cabinet = new T.Group();
-  cabinet.rotation.y = Math.PI / 2;
-  cabinet.position.set(-2.55, 0, -2.94);
-  scene.add(cabinet);
-  rounded(1.95, 1.05, .72, cabinetBody, -3.66, .55, -2.2, cabinet).castShadow = true;
-  rounded(2.08, .12, .8, cabinetTrim, -3.66, 1.12, -2.2, cabinet);
-  for (const y of [.35, .65, .95]) {
-    rounded(1.78, .245, .05, cabinetTrim, -3.66, y, -1.82, cabinet);
-    rounded(.29, .09, .10, brass, -3.66, y, -1.77, cabinet);
+  const sofa = new T.Group();
+  sofa.rotation.y = Math.PI / 2;
+  sofa.position.set(-4.48, -.06, .72);
+  scene.add(sofa);
+  const sofaFabric = material({ color: '#f3eee5', bumpMap: weave, bumpScale: .002, roughness: .96 });
+  const sofaFrame = material({ color: '#e8e1d7', bumpMap: weave, bumpScale: .002, roughness: .96 });
+  rounded(2.48, .36, 1.02, sofaFrame, 0, .32, 0, sofa);
+  rounded(2.40, .88, .26, sofaFrame, 0, .70, -.39, sofa).rotation.x = -.08;
+  for (const side of [-1, 1]) {
+    rounded(.28, .62, 1.02, sofaFrame, side * 1.09, .58, .015, sofa);
+    rounded(.93, .20, .74, sofaFabric, side * .49, .54, .075, sofa);
+    rounded(.92, .61, .21, sofaFabric, side * .49, .87, -.238, sofa).rotation.x = -.14;
+    for (const z of [-.36, .36]) {
+      mesh(new T.CylinderGeometry(.062, .045, .15, 12), walnut, side * 1.01, .075, z, sofa);
+    }
   }
-  const lampX = -3.78;
-  mesh(new T.CylinderGeometry(.22, .26, .08, 20), brass, lampX, 1.22, -2.08, cabinet);
-  mesh(new T.CylinderGeometry(.05, .095, .54, 16), brass, lampX, 1.49, -2.08, cabinet);
-  const shade = material({ map: plaid, bumpMap: weave, bumpScale: .002, emissive: '#b76f39', emissiveIntensity: .32, side: T.DoubleSide });
-  mesh(new T.CylinderGeometry(.26, .43, .43, 32, 1, true), shade, lampX, 1.92, -2.08, cabinet);
+  for (const [side, color, bearScale, bearTurn] of [
+    [-1, '#8d3439', .47, -.62],
+    [1, '#3f6554', .42, -.42],
+  ]) {
+    const pillowFabric = material({ color, bumpMap: weave, bumpScale: .003, roughness: .98 });
+    const pillow = rounded(.46, .44, .18, pillowFabric, side * .66, .87, -.05, sofa);
+    pillow.rotation.set(-.20, 0, side * -.20);
+
+    const bear = createDecoration('plush-bear');
+    bear.position.set(side * .34, .64, .14);
+    bear.scale.setScalar(bearScale);
+    bear.rotation.y = bearTurn;
+    sofa.add(bear);
+    materials.push(...new Set(bear.children.map((part) => part.material)));
+  }
+  sofa.traverse((part) => {
+    if (part.isMesh) part.castShadow = true;
+  });
+
+  const floorLamp = new T.Group();
+  floorLamp.position.set(-4.61, -.06, -.99);
+  scene.add(floorLamp);
+  mesh(new T.CylinderGeometry(.26, .30, .08, 32), brass, 0, .04, 0, floorLamp).castShadow = true;
+  mesh(new T.CylinderGeometry(.038, .048, 2.05, 16), brass, 0, 1.08, 0, floorLamp).castShadow = true;
+  mesh(new T.CylinderGeometry(.075, .055, .18, 16), brass, 0, 2.08, 0, floorLamp);
+  const shade = material({ color: '#f5e9d6', bumpMap: weave, bumpScale: .002, emissive: '#d68f46', emissiveIntensity: .32, side: T.DoubleSide });
+  mesh(new T.CylinderGeometry(.29, .43, .46, 40, 1, true), shade, 0, 2.31, 0, floorLamp);
+  const shadeTrim = new T.TorusGeometry(1, .025, 8, 40);
+  for (const [radius, y] of [[.29, 2.54], [.43, 2.08]]) {
+    const rim = mesh(shadeTrim, shade, 0, y, 0, floorLamp);
+    rim.rotation.x = Math.PI / 2;
+    rim.scale.setScalar(radius);
+  }
 
   const stockingPlaid = makeTexture(128, 192, (ctx) => {
     ctx.fillStyle = '#9e3d34';
@@ -513,11 +545,15 @@ export function buildRoom(scene) {
   ];
   const cuff = material({ color: '#f0d9b7', bumpMap: weave, bumpScale: .001, roughness: 1 });
   const hook = material({ color: '#523c2c', metalness: .24, roughness: .68 });
+  const stockingDisplay = new T.Group();
+  stockingDisplay.rotation.y = Math.PI / 2;
+  stockingDisplay.position.set(-2.55, 0, -2.94);
+  scene.add(stockingDisplay);
   for (const { x, y, map, color, tilt } of stockings) {
     const group = new T.Group();
     group.position.set(x, y, -2.54);
     group.rotation.z = tilt;
-    cabinet.add(group);
+    stockingDisplay.add(group);
 
     const knit = material({ map: map ?? null, color: color ?? '#ffffff', bumpMap: weave, bumpScale: .001, roughness: 1 });
     mesh(stockingGeometry(sockShape, .061, .023), knit, 0, 0, .014, group).castShadow = true;
@@ -541,9 +577,9 @@ export function buildRoom(scene) {
   const candleLight = new T.PointLight('#ffcea5', .8, 3.4);
   candleLight.position.set(windowCenter.x + 1.61, candleBaseY + .47, -1.82);
   const lampLight = new T.PointLight('#ffd5a8', 1.8, 6.5);
-  lampLight.position.set(lampX, 1.67, -1.19);
+  lampLight.position.set(.18, 2.10, 0);
   scene.add(candleLight);
-  cabinet.add(lampLight);
+  floorLamp.add(lampLight);
 
   const roomLights = [lampLight, candleLight].map((light) => ({ light, intensity: light.intensity }));
 
