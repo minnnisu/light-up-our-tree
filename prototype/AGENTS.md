@@ -14,4 +14,4 @@ Catalog UI preference: omit the “장식 고르기” heading, the separate “
 
 Lighting control refinement: use a compact translucent bulb icon toggle at the top of the scene, with no text card or slider. Clicking alternates the room ambient and main lighting on/off, keeping tree and decoration lights illuminated; distinguish the current state visually and expose it accessibly.
 
-Room lighting preference: when room lighting is off, the decoration panel uses a black background with readable light text and visible selection states; restore its light palette when lighting is on.
+Room lighting preference: use translucent surfaces on the decoration panel, its tabs and cards, and the mobile placement bar. Use a near-black palette with readable light text when room lighting is off, and a light palette when it is on. Keep selection states visible in both.
