@@ -26,5 +26,7 @@ Wall finish: use muted warm brown brick with beige mortar and staggered courses 
 Floor finish: use dark reddish-brown wood planks with subtle grain.
 Place a white upholstered two-seat sofa beneath the stockings on the left wall, with a brass floor lamp and cream fabric shade beside it. Dress the sofa with two cushions in cranberry and forest green and two teddy bears.
 Window trim: use warm cream. Fireplace finish: use terracotta brick with a dark wood mantel and a muted stone hearth.
+Give the firebox depth, with low flames and glowing embers behind a dark grate. Keep the warm light close to the hearth and masonry, with gentle flicker.
+Set a softly lit snow globe with a miniature winter cabin and an open wooden music box with brass details on the mantel.
 
 Gift art direction: cluster different parcel sizes and silhouettes beneath the tree. Use red, forest green, and warm ivory wrapping with dots, plaid, or stripes and contrasting ribbon.
