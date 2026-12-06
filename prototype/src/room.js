@@ -1,6 +1,5 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createDecoration } from './decorations.js';
 
 function makeTexture(width, height, paint) {
   const canvas = document.createElement('canvas');
@@ -523,32 +522,27 @@ export function buildRoom(scene) {
   sofa.rotation.y = Math.PI / 2;
   sofa.position.set(-4.48, -.06, .72);
   scene.add(sofa);
-  const sofaFabric = material({ color: '#f3eee5', bumpMap: weave, bumpScale: .002, roughness: .96 });
-  const sofaFrame = material({ color: '#e8e1d7', bumpMap: weave, bumpScale: .002, roughness: .96 });
+  const sofaWeave = repeat(weave, 1.8, 1.8);
+  const sofaFabric = material({ color: '#e6dfdc', bumpMap: sofaWeave, bumpScale: .004, roughness: 1 });
+  const sofaFrame = material({ color: '#dcd3d0', bumpMap: sofaWeave, bumpScale: .004, roughness: 1 });
+  const seatCushion = new RoundedBoxGeometry(.94, .24, .76, 4, .105);
+  const backCushion = new RoundedBoxGeometry(.96, .65, .27, 4, .125);
+  const armRoll = new T.CapsuleGeometry(.152, .71, 8, 20);
   rounded(2.48, .36, 1.02, sofaFrame, 0, .32, 0, sofa);
   rounded(2.40, .88, .26, sofaFrame, 0, .70, -.39, sofa).rotation.x = -.08;
   for (const side of [-1, 1]) {
-    rounded(.28, .62, 1.02, sofaFrame, side * 1.09, .58, .015, sofa);
-    rounded(.93, .20, .74, sofaFabric, side * .49, .54, .075, sofa);
-    rounded(.92, .61, .21, sofaFabric, side * .49, .87, -.238, sofa).rotation.x = -.14;
+    rounded(.29, .53, 1.01, sofaFrame, side * 1.09, .525, .018, sofa);
+    mesh(armRoll, sofaFabric, side * 1.09, .771, .015, sofa).rotation.x = Math.PI / 2;
+    mesh(seatCushion, sofaFabric, side * .49, .562, .071, sofa);
+    mesh(backCushion, sofaFabric, side * .49, .884, -.233, sofa).rotation.x = -.14;
     for (const z of [-.36, .36]) {
       mesh(new T.CylinderGeometry(.062, .045, .15, 12), walnut, side * 1.01, .075, z, sofa);
     }
   }
-  for (const [side, color, bearScale, bearTurn] of [
-    [-1, '#8d3439', .47, -.62],
-    [1, '#3f6554', .42, -.42],
-  ]) {
+  for (const [side, color] of [[-1, '#8d3439'], [1, '#3f6554']]) {
     const pillowFabric = material({ color, bumpMap: weave, bumpScale: .003, roughness: .98 });
-    const pillow = rounded(.46, .44, .18, pillowFabric, side * .66, .87, -.05, sofa);
+    const pillow = rounded(.46, .44, .18, pillowFabric, side * .66, .895, -.025, sofa);
     pillow.rotation.set(-.20, 0, side * -.20);
-
-    const bear = createDecoration('plush-bear');
-    bear.position.set(side * .34, .64, .14);
-    bear.scale.setScalar(bearScale);
-    bear.rotation.y = bearTurn;
-    sofa.add(bear);
-    materials.push(...new Set(bear.children.map((part) => part.material)));
   }
   sofa.traverse((part) => {
     if (part.isMesh) part.castShadow = true;
@@ -684,6 +678,60 @@ export function buildRoom(scene) {
   rug.rotation.x = -Math.PI / 2;
   rug.scale.set(2.48, 1.86, 1);
 
+  const seating = new T.Group();
+  seating.position.set(-1.50, -.06, 3.14);
+  seating.rotation.y = .12;
+  scene.add(seating);
+  const tabletop = texturedSurface(woodGrain, 0, { color: '#fff1ca', roughness: .84 });
+  const furnitureWood = texturedSurface(woodGrain, 0, { color: '#d2aa72', roughness: .83 });
+  const roundedTop = new T.LatheGeometry([
+    [0, -.066], [.90, -.066], [.965, -.058], [.992, -.037], [1, -.008],
+    [.998, .018], [.980, .047], [.94, .061], [0, .061],
+  ].map(([radius, y]) => new T.Vector2(radius, y)), 52);
+  const topPositions = roundedTop.getAttribute('position');
+  const topUV = roundedTop.getAttribute('uv');
+  for (let index = 0; index < topUV.count; index++) {
+    topUV.setXY(index, .5 + topPositions.getX(index) * .5, .5 + topPositions.getZ(index) * .5);
+  }
+  const up = new T.Vector3(0, 1, 0);
+
+  function splayedLeg(parent, x, z, y, spread, width) {
+    const base = new T.Vector3(x * spread, 0, z * spread);
+    const top = new T.Vector3(x, y, z);
+    const midpoint = base.clone().lerp(top, .5);
+    const leg = mesh(new T.CylinderGeometry(width, width * .70, base.distanceTo(top), 14),
+      furnitureWood, midpoint.x, midpoint.y, midpoint.z, parent);
+    leg.quaternion.setFromUnitVectors(up, top.sub(base).normalize());
+    leg.castShadow = true;
+  }
+
+  const table = new T.Group();
+  seating.add(table);
+  const top = mesh(roundedTop, tabletop, 0, .58, 0, table);
+  top.scale.set(1.06, 1, .51);
+  top.castShadow = true;
+  for (const x of [-.66, .66]) {
+    for (const z of [-.24, .24]) splayedLeg(table, x, z, .534, 1.18, .062);
+  }
+
+  for (const [x, z, angle] of [[-1.32, -.30, -.12], [1.30, -.20, .36]]) {
+    const stool = new T.Group();
+    stool.position.set(x, 0, z);
+    stool.rotation.y = angle;
+    seating.add(stool);
+    const seat = mesh(roundedTop, tabletop, 0, .43, 0, stool);
+    seat.scale.set(.335, .81, .335);
+    seat.castShadow = true;
+    for (const legX of [-.15, .15]) {
+      for (const legZ of [-.15, .15]) splayedLeg(stool, legX, legZ, .394, 1.29, .046);
+    }
+    for (const side of [-1, 1]) {
+      rounded(.37, .048, .048, furnitureWood, 0, .17, side * .18, stool).castShadow = true;
+    }
+  }
+  seating.updateMatrixWorld(true);
+  const seatingBounds = seating.children.map(furniture => new T.Box3().setFromObject(furniture));
+
   const flame = material({ color: '#ffda8d', emissive: '#ff9740', emissiveIntensity: 1.7 });
   const candleBaseY = windowCenter.y + (lowerTrimY + horizontalTrimHeight / 2) * windowScale;
   for (const [offset, height] of [[1.48, .26], [1.74, .34]]) {
@@ -703,6 +751,8 @@ export function buildRoom(scene) {
 
   return {
     foliageMaterial,
+    seating,
+    seatingBounds,
     setLit(lit) {
       for (const { light, intensity } of roomLights) light.intensity = lit ? intensity : 0;
       fireIntensity = lit ? litFireIntensity : .40;
