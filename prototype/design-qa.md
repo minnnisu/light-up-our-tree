@@ -1,23 +1,16 @@
-# Prototype visual review
+# 트리 꾸미기 화면 디자인 QA
 
-Source: user attachment /Users/minnnisu/Library/Application Support/orca/agent-session-attachments/ed4f54a8-a11a-4fef-ad5d-b5b89225e84e/orca-paste-1796486716311-d86b9e47-2cde-47df-9f6b-320baaf7d1fe.png (370 × 540).
-Implementation: docs/desktop.png (1440 × 1000 CSS pixels, density 1), docs/mobile.png (390 × 844 CSS pixels, density 1).
-Full-view evidence: docs/comparison.jpg, viewed together. The photo is an art-direction reference, not a UI screenshot; proportions and geometry intentionally adapt to an interactive 3D prototype. No pixel-identical fidelity is claimed.
+2026-12-06 그래픽 개편의 내부 평가 결과는 **통과 · 가중 평균 4.00/5**다. 항목별 점수와 근거, 실제 게임 레퍼런스, 전후 비교는 [그래픽 비교 검증 보고서](GRAPHICS_VALIDATION_REPORT.md)에 기록했다.
 
-Findings and iterations:
-- Initial thin silhouette: added instanced foliage and snow clusters.
-- Excessive warm reflection: reduced point light from 9 to 1.5 and directional light from 3 to 2. Latest desktop capture confirms reduced hotspot.
-- Mobile heading overlapped tree: condensed heading to a single line and hid supporting paragraph. docs/mobile.png confirms separation.
+## 현재 그래픽
 
-Required surfaces:
-- Typography: serif Korean headings and quiet sans serif controls. Photo has no typography to match.
-- Layout: desktop scene/sidebar, mobile stacked content; 390px document width confirmed equal to viewport width.
-- Color: beige room, timber floor, pearl/silver/champagne ornaments, warm white bulbs match reference direction.
-- Image/geometry: genuine Three.js scene with orbit camera and dimensional ornaments. Branches and room remain stylized; photorealism is future work. Focused comparison of tree silhouette and ornaments is readable in the full-view composite, so separate crop was unnecessary.
-- Content: Korean decorating flow, December 19 date, no fabricated participant activity.
+- 트리는 둥근 수관 6층으로 구성한다. 기본 볼 장식 30개와 전구 66개 사이에 여백을 두고, 가랜드와 장식 배치 판정은 수관 형태에 맞춘다.
+- 실내는 크림색 벽, 밝은 무광 목재, 두꺼운 창틀과 둥근 가구 모서리를 사용한다. 방 조명을 끄면 트리 전구와 은은한 벽난로 불빛이 남는다.
+- 기본 카메라는 약 31° 하향 시점이다. 데스크톱은 장식 패널을 우측 하단에 두고, 모바일은 하단 카탈로그가 배치 바로 전환될 때 트리 크기와 위치를 유지한다.
+- 장식은 트리·조명·창문·선물 탭에서 가로 한 줄로 탐색한다. 방 조명이 켜지면 크림색 패널을, 꺼지면 어두운 패널을 사용한다.
 
-Validation: production build passed. Browser checked name/message entry, ornament creation (counter 0 to 1 and confirmation), light switch on/off, desktop/mobile rendering. Browser console contained Vite/React development messages; no application error observed. Ornament message hit-testing, drag/zoom on physical touch devices, and PNG download remain manual test gaps.
+## 확인한 화면과 동작
 
-Scope: single-browser in-memory prototype. Refresh clears changes. No multiplayer backend, authentication, or deployment.
+[데스크톱 1440×1000](docs/graphics/after-desktop.png) · [모바일 390×844](docs/graphics/after-mobile.png) · [야간](docs/graphics/after-night.png) · [모바일 배치 중](docs/graphics/after-mobile-placement.png)
 
-final result: passed
+브라우저에서 트리·창문·바닥 배치, 꼭대기 별 교체, 삭제, 회전·줌, 밝기 복원, 모바일 터치 배치와 키보드 포커스 복원을 확인했다. 프로덕션 빌드와 기존 테스트 7개가 통과했다. 모바일 터치는 브라우저 에뮬레이션으로 검증했고, PNG는 캔버스 인코딩까지 확인했다. 물리 모바일 기기와 브라우저 파일 다운로드는 미검증이다.

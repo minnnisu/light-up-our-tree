@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 function makeTexture(width, height, paint) {
   const canvas = document.createElement('canvas');
@@ -41,10 +42,6 @@ export function buildRoom(scene) {
         ctx.fillRect(x + 5, y + 59, 118, 2);
       }
     }
-    for (let i = 0; i < 20000; i++) {
-      ctx.fillStyle = random() < .5 ? '#ffd3a70b' : '#2508060c';
-      ctx.fillRect(random() * 512, random() * 512, 1 + random() * 3, 1);
-    }
   });
 
   function paintWoodGrain(ctx, x, y, width, height, grainCount) {
@@ -74,21 +71,21 @@ export function buildRoom(scene) {
   }
 
   const flooring = makeTexture(768, 768, (ctx) => {
-    ctx.fillStyle = '#664236';
+    ctx.fillStyle = '#ad8868';
     ctx.fillRect(0, 0, 768, 768);
     for (let row = 0; row < 12; row++) {
       const y = row * 64;
       for (let col = -1; col < 3; col++) {
         const x = col * 256 + (row % 3) * 85;
         const hue = 15 + random() * 3;
-        const tone = 35 + random() * 3;
+        const tone = 66 + random() * 4;
         const stain = ctx.createLinearGradient(x, y, x + 84, y + 64);
-        stain.addColorStop(0, `hsl(${hue} 33% ${tone + .8}%)`);
-        stain.addColorStop(.46, `hsl(${hue} 33% ${tone + 1.7}%)`);
-        stain.addColorStop(1, `hsl(${hue} 34% ${tone - .9}%)`);
+        stain.addColorStop(0, `hsl(${hue} 42% ${tone + .8}%)`);
+        stain.addColorStop(.46, `hsl(${hue} 42% ${tone + 1.7}%)`);
+        stain.addColorStop(1, `hsl(${hue} 39% ${tone - .9}%)`);
         ctx.fillStyle = stain;
         ctx.fillRect(x + .6, y + .7, 254.8, 62.6);
-        paintWoodGrain(ctx, x + .6, y + .7, 254.8, 62.6, 24);
+        paintWoodGrain(ctx, x + .6, y + .7, 254.8, 62.6, 7);
       }
     }
   });
@@ -100,7 +97,7 @@ export function buildRoom(scene) {
     stain.addColorStop(1, '#c9a391');
     ctx.fillStyle = stain;
     ctx.fillRect(0, 0, 512, 256);
-    paintWoodGrain(ctx, 0, 0, 512, 256, 150);
+    paintWoodGrain(ctx, 0, 0, 512, 256, 44);
   });
 
   const weave = makeTexture(256, 256, (ctx) => {
@@ -115,25 +112,6 @@ export function buildRoom(scene) {
         ctx.fillRect(x + 1, y + 1, horizontal ? 7 : 5, horizontal ? 5 : 7);
         ctx.fillStyle = '#8e8e8e';
         ctx.fillRect(x + (horizontal ? 1 : 5), y + (horizontal ? 6 : 1), horizontal ? 7 : 1, horizontal ? 1 : 7);
-      }
-    }
-  });
-
-  const needleGrain = makeTexture(128, 96, (ctx) => {
-    ctx.fillStyle = '#d2d0c2';
-    ctx.fillRect(0, 0, 128, 96);
-    for (let row = -1; row < 4; row++) {
-      const spine = row * 32 + 16;
-      for (let x = -8; x < 132; x += 5) {
-        for (const side of [-1, 1]) {
-          const length = 6 + random() * 11;
-          ctx.strokeStyle = random() < .55 ? '#8e998265' : '#fff5d75b';
-          ctx.lineWidth = .7 + random() * .75;
-          ctx.beginPath();
-          ctx.moveTo(x, spine);
-          ctx.quadraticCurveTo(x + length * .52, spine + side * 3, x + length, spine + side * length * .69);
-          ctx.stroke();
-        }
       }
     }
   });
@@ -201,7 +179,7 @@ export function buildRoom(scene) {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 32, 32);
   });
-  const textures = [brick, flooring, woodGrain, weave, needleGrain, night, farMountains, nearMountains, plaid, snowSprite];
+  const textures = [brick, flooring, woodGrain, weave, night, farMountains, nearMountains, plaid, snowSprite];
   function material(options) {
     const result = new T.MeshStandardMaterial({ roughness: .85, ...options });
     materials.push(result);
@@ -222,31 +200,34 @@ export function buildRoom(scene) {
     return item;
   }
   const box = (w, h, d, surface, x, y, z, parent) => mesh(new T.BoxGeometry(w, h, d), surface, x, y, z, parent);
+  const rounded = (w, h, d, surface, x, y, z, parent) =>
+    mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(.09, w / 3, h / 3, d / 3)), surface, x, y, z, parent);
   const pane = (w, h, surface, x, y, z) => mesh(new T.PlaneGeometry(w, h), surface, x, y, z);
 
   function texturedSurface(texture, bumpScale, options) {
-    return material({ map: texture, bumpMap: texture, bumpScale, ...options });
+    return material({ map: texture, ...(bumpScale > 0 && { bumpMap: texture, bumpScale }), ...options });
   }
 
-  const foliageMaterial = texturedSurface(needleGrain, .0035, { color: '#ffffff', roughness: .92 });
-  const walnut = texturedSurface(woodGrain, .0025, { color: '#885542', roughness: .84 });
-  const edging = texturedSurface(woodGrain, .0025, { color: '#a56c51', roughness: .83 });
+  const foliageMaterial = material({ vertexColors: true, roughness: .94 });
+  const walnut = texturedSurface(woodGrain, 0, { color: '#c79d6e', roughness: .84 });
+  const edging = texturedSurface(woodGrain, 0, { color: '#e0b882', roughness: .83 });
   const brass = material({ color: '#c29a62', metalness: .31, roughness: .58 });
   const cream = material({ color: '#ebcfaa', roughness: .73 });
-  const fabric = material({ map: repeat(plaid, 3, 2), bumpMap: repeat(weave, 5, 4), bumpScale: .007, roughness: .98 });
-  const floor = pane(20, 16, texturedSurface(repeat(flooring, 2.5, 2.3), .0015, { roughness: .86 }), 0, -.061, 2);
+  const fabric = material({ map: repeat(plaid, 3, 2), bumpMap: repeat(weave, 5, 4), bumpScale: .001, roughness: .98 });
+  const floor = pane(20, 16, texturedSurface(repeat(flooring, 2.5, 2.3), 0, { roughness: .86 }), 0, -.061, 2);
   floor.rotation.x = -Math.PI / 2;
-  pane(20, 9, texturedSurface(repeat(brick, 4, 3), .011), 2, 4.44, -2.62);
-  pane(14, 9, texturedSurface(repeat(brick, 2.8, 3), .011), -5.2, 4.44, 4.38).rotation.y = Math.PI / 2;
+  const plaster = material({ color: '#eee0c4', roughness: 1 });
+  pane(20, 13, plaster, 2, 6.44, -2.62);
+  pane(14, 13, plaster, -5.2, 6.44, 4.38).rotation.y = Math.PI / 2;
   box(20, .17, .13, walnut, 2, .04, -2.56);
   box(.13, .17, 14, walnut, -5.14, .04, 4.38);
 
   // Keep the glass and its mullions behind the existing window placement plane.
-  box(5.12, 4.66, .18, walnut, 2, 3.37, -2.51);
+  rounded(5.12, 4.66, .18, walnut, 2, 3.37, -2.51);
   pane(4.84, 4.46, material({ map: night, emissiveMap: night, emissive: '#ffffff', emissiveIntensity: .57 }), 2, 3.37, -2.4).receiveShadow = false;
-  for (const x of [-.45, 2, 4.45]) box(.12, 4.56, .18, edging, x, 3.36, -2.28);
-  for (const y of [1.09, 3.23, 5.6]) box(5.05, .13, .2, edging, 2, y, -2.28);
-  box(5.26, .13, .46, walnut, 2, 1.02, -2.34);
+  for (const x of [-.45, 2, 4.45]) rounded(.20, 4.56, .24, edging, x, 3.36, -2.28);
+  for (const y of [1.09, 3.23, 5.6]) rounded(5.05, .22, .24, edging, 2, y, -2.28);
+  rounded(5.26, .13, .46, walnut, 2, 1.02, -2.34);
 
   // Sample each ridge where the camera ray would hit a plane behind the glass.
   // Both layers remain clipped to the exact dimensions of the window opening.
@@ -316,7 +297,7 @@ export function buildRoom(scene) {
 
   const hearthX = 1.25;
   const hearthFront = -1.93;
-  const masonry = texturedSurface(repeat(brick, .48, .32), .025, { color: '#dcb3a0' });
+  const masonry = texturedSurface(repeat(brick, .48, .32), .003, { color: '#dcb3a0' });
   const firebox = material({ color: '#2e130d', emissive: '#46170a', emissiveIntensity: .33 });
   const stone = material({ color: '#8f6658' });
   const charredWood = material({ color: '#41251c' });
@@ -333,9 +314,9 @@ export function buildRoom(scene) {
     return shape;
   }
 
-  box(2.14, .91, .53, masonry, hearthX, .43, -2.29);
-  box(2.32, .085, .73, stone, hearthX, .015, -2.21);
-  box(2.24, .085, .61, walnut, hearthX, .91, -2.24);
+  rounded(2.14, .91, .53, masonry, hearthX, .43, -2.29);
+  rounded(2.32, .085, .73, stone, hearthX, .015, -2.21);
+  rounded(2.24, .085, .61, walnut, hearthX, .91, -2.24);
   mesh(new T.ShapeGeometry(arch(.58, .37, .054)), firebox, hearthX, 0, hearthFront);
 
   // Individual voussoirs surround the opening and give the brick arch depth.
@@ -377,7 +358,7 @@ export function buildRoom(scene) {
     return { tongue, phase };
   });
 
-  const fireLight = new T.PointLight('#ffb979', 3.25, 5.4);
+  const fireLight = new T.PointLight('#ffc190', 2.1, 5.4);
   fireLight.position.set(hearthX, .61, -1.23);
   scene.add(fireLight);
   const litFireIntensity = fireLight.intensity;
@@ -389,16 +370,16 @@ export function buildRoom(scene) {
   cabinet.rotation.y = Math.PI / 2;
   cabinet.position.set(-2.55, 0, -2.94);
   scene.add(cabinet);
-  box(1.95, 1.05, .72, walnut, -3.66, .55, -2.2, cabinet).castShadow = true;
-  box(2.08, .12, .8, edging, -3.66, 1.12, -2.2, cabinet);
+  rounded(1.95, 1.05, .72, walnut, -3.66, .55, -2.2, cabinet).castShadow = true;
+  rounded(2.08, .12, .8, edging, -3.66, 1.12, -2.2, cabinet);
   for (const y of [.35, .65, .95]) {
-    box(1.78, .245, .05, edging, -3.66, y, -1.82, cabinet);
-    box(.24, .052, .06, brass, -3.66, y, -1.77, cabinet);
+    rounded(1.78, .245, .05, edging, -3.66, y, -1.82, cabinet);
+    rounded(.29, .09, .10, brass, -3.66, y, -1.77, cabinet);
   }
   const lampX = -3.78;
   mesh(new T.CylinderGeometry(.22, .26, .08, 20), brass, lampX, 1.22, -2.08, cabinet);
   mesh(new T.CylinderGeometry(.05, .095, .54, 16), brass, lampX, 1.49, -2.08, cabinet);
-  const shade = material({ map: plaid, bumpMap: weave, bumpScale: .018, emissive: '#b76f39', emissiveIntensity: .32, side: T.DoubleSide });
+  const shade = material({ map: plaid, bumpMap: weave, bumpScale: .002, emissive: '#b76f39', emissiveIntensity: .32, side: T.DoubleSide });
   mesh(new T.CylinderGeometry(.26, .43, .43, 32, 1, true), shade, lampX, 1.92, -2.08, cabinet);
 
   const stockingPlaid = makeTexture(128, 192, (ctx) => {
@@ -493,7 +474,7 @@ export function buildRoom(scene) {
     { x: -3.29, map: stockingHolly, tilt: .19, y: 3.80 },
     { x: -2.66, color: '#285039', tilt: .20, y: 3.81 },
   ];
-  const cuff = material({ color: '#f0d9b7', bumpMap: weave, bumpScale: .014, roughness: 1 });
+  const cuff = material({ color: '#f0d9b7', bumpMap: weave, bumpScale: .001, roughness: 1 });
   const hook = material({ color: '#523c2c', metalness: .24, roughness: .68 });
   for (const { x, y, map, color, tilt } of stockings) {
     const group = new T.Group();
@@ -501,7 +482,7 @@ export function buildRoom(scene) {
     group.rotation.z = tilt;
     cabinet.add(group);
 
-    const knit = material({ map: map ?? null, color: color ?? '#ffffff', bumpMap: weave, bumpScale: .016, roughness: 1 });
+    const knit = material({ map: map ?? null, color: color ?? '#ffffff', bumpMap: weave, bumpScale: .001, roughness: 1 });
     mesh(stockingGeometry(sockShape, .061, .023), knit, 0, 0, .014, group).castShadow = true;
     mesh(stockingGeometry(cuffShape, .083, .021), cuff, 0, 0, .008, group).castShadow = true;
     const loop = mesh(new T.TorusGeometry(.046, .01, 8, 20), hook, .084, .141, .014, group);
@@ -518,9 +499,9 @@ export function buildRoom(scene) {
     mesh(new T.CylinderGeometry(.064, .068, height, 18), cream, x, 1.12 + height / 2, -2.27);
     mesh(new T.SphereGeometry(.033, 12, 8), flame, x, 1.15 + height, -2.27).scale.y = 1.8;
   }
-  const candleLight = new T.PointLight('#ffc28d', 1.45, 3.4);
+  const candleLight = new T.PointLight('#ffcea5', .8, 3.4);
   candleLight.position.set(4.02, 1.55, -1.82);
-  const lampLight = new T.PointLight('#ffc391', 4.1, 6.5);
+  const lampLight = new T.PointLight('#ffd5a8', 1.8, 6.5);
   lampLight.position.set(lampX, 1.67, -1.19);
   scene.add(candleLight);
   cabinet.add(lampLight);

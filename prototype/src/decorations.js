@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { canopyRadius } from './treeProfile.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const categories = [
@@ -9,24 +10,24 @@ export const decorations = [
   { id: 'plush-bear', category: 'gifts', name: '크림 테디', detail: '포근한 곰 인형', target: 'floor', color: '#d5bfa0' },
   { id: 'plush-bunny', category: 'gifts', name: '스노우 버니', detail: '긴 귀 토끼 인형', target: 'floor', color: '#eee7da' },
   { id: 'plush-deer', category: 'gifts', name: '윈터 루돌프', detail: '작은 순록 인형', target: 'floor', color: '#b89b7c' },
-  { id: 'ball-gold', category: 'tree', name: '샴페인 골드', detail: '볼 오너먼트', target: 'tree', color: '#b49b66' },
-  { id: 'ball-pearl', category: 'tree', name: '스노우 펄', detail: '볼 오너먼트', target: 'tree', color: '#e5e0d5' },
-  { id: 'ball-silver', category: 'tree', name: '실버 글라스', detail: '볼 오너먼트', target: 'tree', color: '#a7afac' },
-  { id: 'ball-red', category: 'tree', name: '크랜베리 레드', detail: '볼 오너먼트', target: 'tree', color: '#bd5148' },
-  { id: 'ball-green', category: 'tree', name: '포레스트 그린', detail: '볼 오너먼트', target: 'tree', color: '#39734a' },
+  { id: 'ball-gold', category: 'tree', name: '샴페인 골드', detail: '볼 오너먼트', target: 'tree', color: '#d5ae58' },
+  { id: 'ball-pearl', category: 'tree', name: '스노우 펄', detail: '볼 오너먼트', target: 'tree', color: '#f1e6d1' },
+  { id: 'ball-silver', category: 'tree', name: '실버 글라스', detail: '볼 오너먼트', target: 'tree', color: '#bfc9c6' },
+  { id: 'ball-red', category: 'tree', name: '크랜베리 레드', detail: '볼 오너먼트', target: 'tree', color: '#c66d5c' },
+  { id: 'ball-green', category: 'tree', name: '포레스트 그린', detail: '볼 오너먼트', target: 'tree', color: '#79a778' },
   { id: 'garland', category: 'tree', name: '골드 가랜드', detail: '트리 둘레 장식', target: 'tree', color: '#d2a25d' },
   { id: 'ribbon', category: 'tree', name: '리본', target: 'tree', color: '#a23f42' },
   { id: 'pinecone', category: 'tree', name: '솔방울', target: 'tree', color: '#826044' },
-  { id: 'topper', category: 'tree', name: '별 모양 꼭대기 장식', target: 'topper', color: '#b49b66' },
+  { id: 'topper', category: 'tree', name: '별 모양 꼭대기 장식', target: 'topper', color: '#d5ae58' },
   { id: 'led', category: 'lights', name: 'LED 줄전구', target: 'tree', color: '#e9c46e' },
   { id: 'curtain', category: 'lights', name: '커튼 조명', target: 'window', color: '#e9c46e' },
   { id: 'star-light', category: 'lights', name: '별 모양 조명', target: 'window', color: '#e9c46e' },
-  { id: 'snowflake', category: 'window', name: '눈송이 스티커', target: 'window', color: '#e5e0d5' },
-  { id: 'paper-star', category: 'window', name: '종이 별', target: 'window', color: '#e5e0d5' },
-  { id: 'hanging', category: 'window', name: '매달이 오너먼트', target: 'window', color: '#b49b66' },
+  { id: 'snowflake', category: 'window', name: '눈송이 스티커', target: 'window', color: '#f1e6d1' },
+  { id: 'paper-star', category: 'window', name: '종이 별', target: 'window', color: '#f1e6d1' },
+  { id: 'hanging', category: 'window', name: '매달이 오너먼트', target: 'window', color: '#d5ae58' },
   { id: 'gift-round', category: 'gifts', name: '원형 선물 박스', target: 'floor', color: '#a23f42' },
   { id: 'gift-square', category: 'gifts', name: '정사각형 선물 박스', target: 'floor', color: '#627d68' },
-  { id: 'gift-rectangle', category: 'gifts', name: '직사각형 선물 박스', target: 'floor', color: '#b49b66' },
+  { id: 'gift-rectangle', category: 'gifts', name: '직사각형 선물 박스', target: 'floor', color: '#d5ae58' },
 ];
 export const decorationById = Object.fromEntries(decorations.map(item => [item.id, item]));
 export function starGeometry(radius = .32, innerRatio = .44) {
@@ -43,10 +44,10 @@ export function starGeometry(radius = .32, innerRatio = .44) {
 export function createDecoration(id, lit = true) {
   const item = decorationById[id], group = new T.Group();
   group.userData.decorationId = id;
-  const material = (color, metalness = .15) => new T.MeshStandardMaterial({ color, metalness, roughness: .4 });
-  const main = material(item.color, id.startsWith('ball-') || id === 'topper' ? .75 : .15);
-  if(id.startsWith('ball-')) { main.metalness=.18; main.roughness=.38; }
-  if(id==='topper') { main.metalness=.42; main.roughness=.32; }
+  const material = (color, metalness = .15) => new T.MeshStandardMaterial({ color, metalness, roughness: .56 });
+  const main = material(item.color, .12);
+  if(id.startsWith('ball-')) { main.metalness=.18; main.roughness=.51; }
+  if(id==='topper') { main.metalness=.42; main.roughness=.48; }
   const gold = material('#c6aa6d', .38), white = material('#f0e9da');
   const wire = material('#71684c');
   const luminous = material(lit ? '#fff0be' : '#817c71');
@@ -110,13 +111,13 @@ export function createDecoration(id, lit = true) {
     gold.roughness = .67;
     gold.side = T.DoubleSide;
 
-    const turns = 5.25;
-    const startHeight = .59;
+    const turns = 3.05;
+    const startHeight = .82;
     const endHeight = 4.68;
     const point = (t, drop = 0, relief = 0) => {
       const y = startHeight + t * (endHeight - startHeight);
       const angle = .36 + t * Math.PI * 2 * turns;
-      const radius = 1.53 * (1 - (y - .4) / 4.95) + .055 + relief;
+      const radius = canopyRadius(y - drop, angle) + .065 + relief;
       return [Math.cos(angle) * radius, y - drop, Math.sin(angle) * radius];
     };
 

@@ -99,18 +99,18 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
   .light-toggle{width:52px;height:52px;border-radius:16px}
 }
 
-/* Warm walnut and brass frame the miniature room. */
+/* Cream inventory surfaces for the softly lit room. */
 main{
-  --panel:#2c1b15df;
-  --panel-solid:#302019;
-  --panel-border:#f5c99755;
-  --ink:#fff3e2;
-  --secondary-ink:#e1c9b2;
-  --control:#f8d3ae16;
-  --control-hover:#f8d3ae2c;
-  --selected-bg:#eeb46a2e;
-  --selected-border:#e5ae67;
-  --selected-ink:#ffdda9;
+  --panel:#fff4e0ef;
+  --panel-solid:#fff4da;
+  --panel-border:#b295665e;
+  --ink:#3e3427;
+  --secondary-ink:#625143;
+  --control:#fdf9eea8;
+  --control-hover:#fffdf7;
+  --selected-bg:#e1eddb;
+  --selected-border:#52785d;
+  --selected-ink:#2b553e;
   color:var(--ink);
 }
 main.room-dark{
@@ -125,7 +125,7 @@ main.room-dark{
   --selected-border:#cba973;
   --selected-ink:#f7deb4;
 }
-main .workspace{background:#32211b}
+main .workspace{background:#e9dbb8}
 main.room-dark .workspace{background:#151613}
 main button:focus-visible{outline-color:var(--selected-ink);outline-offset:2px}
 main #decoration-panel{
@@ -134,9 +134,10 @@ main #decoration-panel{
   border:1px solid var(--panel-border);
   border-radius:20px;
   color:var(--ink);
-  box-shadow:0 14px 32px #1b100c55;
+  box-shadow:0 14px 32px #392b2229;
 }
-main .category-tabs{background:#0e090638}
+main .category-tabs{background:#765e471e}
+main.room-dark .category-tabs{background:#0e090638}
 main .category-tabs button{color:var(--secondary-ink)}
 main .category-tabs button:hover{background:var(--control);color:var(--ink)}
 main .category-tabs button[aria-selected=true]{
@@ -154,7 +155,7 @@ main .choice.selected{
 }
 main .choice small,main .placement-copy span{color:var(--secondary-ink)}
 main .decoration-list .choices{scrollbar-color:var(--selected-border) transparent}
-main .decoration-icon{filter:drop-shadow(0 3px 5px #170d0a40)}
+main .decoration-icon{filter:drop-shadow(0 3px 5px #30291e30)}
 main .placement-copy{display:grid;gap:3px}
 main .placement-copy span{font-size:12px}
 main .placement-hint, main .toast{background:var(--panel);color:var(--ink);border-color:var(--panel-border)}
