@@ -14,13 +14,13 @@ test('every catalog item produces a finite, nonempty 3D decoration', () => {
   }
 });
 
-test('new lights respect the current switch state', () => {
-  for (const id of ['led', 'curtain', 'star-light']) {
+test('decoration lights emit only when enabled', () => {
+  for (const id of ['led', 'curtain', 'star-light', 'topper']) {
     for (const lit of [false, true]) {
       const group = createDecoration(id, lit);
       const bulbs = group.children.filter(m => m.material.userData.decorationLight);
       assert.ok(bulbs.length > 0, id);
-      assert.ok(bulbs.every(m => m.material.emissiveIntensity === (lit ? 5 : 0)), id);
+      assert.ok(bulbs.every(m => lit ? m.material.emissiveIntensity > 0 : m.material.emissiveIntensity === 0), id);
       disposeDecoration(group);
     }
   }

@@ -12,6 +12,19 @@ Decoration catalog: keep four category tabs (트리, 조명, 창문, 선물), sh
 
 Catalog UI preference: omit the “장식 고르기” heading, the separate “접기” button, and the green placement CTA. Clicking a decoration card starts placement. Use matching rounded outer corners for the mobile catalog and placement bar, with the 3D floor extending beneath both. Keep the “따뜻한 불빛” control at the top of the scene on desktop and mobile, independently of the decoration catalog.
 
-Lighting control refinement: use a compact translucent bulb icon toggle at the top of the scene, with no text card or slider. Clicking alternates the room ambient and main lighting on/off, keeping tree and decoration lights illuminated; distinguish the current state visually and expose it accessibly.
+Lighting controls: keep a compact translucent bulb toggle and a 주변 밝기 slider at the top of the scene. The slider adjusts the room fill and main light from 0 to 100, with 70 preserving the default look. The bulb controls room lighting and keeps tree and decoration lights illuminated. Disable the slider while the room light is off and restore the selected value when it is turned back on.
 
 Room lighting preference: use translucent surfaces on the desktop decoration panel and on the catalog tabs and cards. Use a solid background on the mobile catalog and placement bar so the floor pattern shows only outside their rounded corners. Use a near-black palette with readable light text when room lighting is off, and a light palette when it is on. Keep selection states visible in both.
+
+Graphics art direction: follow the December 2026 graphics brief. Build an original, warm miniature room inspired by the rounded silhouettes and readable proportions of Animal Crossing: New Horizons. Use a cream inventory, matte pale timber, soft green foliage, and restrained gold and cranberry accents. Use a wide, softly lit view from roughly 30–40 degrees above the room.
+
+Tree art direction: use full, overlapping branches in deep forest and olive greens, with downward-sweeping needle tips visible from the front and at an angle without decorations or tree lighting. Keep a continuous taper toward the crown. Default decorations are large gold and white snowflakes, softly glowing vertical icicles, warm bulbs, and a bright eight-point star. Keep the gold garland available in the catalog. Attach decorations to the visible foliage surface.
+
+Keep the low brick fireplace, four cream-cuffed stockings (diagonal plaid, cream with colored dots, red with holly, dark green), and the blue snowy night window. Keep the bare mountain ridges responsive to the camera angle. Let the fireplace, lamp, and candles warm nearby surfaces gently. Use quiet wood grain and woven fabric details so the main shapes read first.
+
+Wall finish: use muted warm brown brick with beige mortar and staggered courses at the same scale on both walls.
+Floor finish: use dark reddish-brown wood planks with subtle grain.
+Cabinet finish: use warm walnut-brown wood with subtle grain.
+Window trim: use warm cream. Fireplace finish: use terracotta brick with a dark wood mantel and a muted stone hearth.
+
+Gift art direction: cluster different parcel sizes and silhouettes beneath the tree. Use red, forest green, and warm ivory wrapping with dots, plaid, or stripes and contrasting ribbon.
