@@ -380,19 +380,111 @@ export function buildRoom(scene) {
   const shade = material({ map: plaid, bumpMap: weave, bumpScale: .018, emissive: '#b76f39', emissiveIntensity: .32, side: T.DoubleSide });
   mesh(new T.CylinderGeometry(.26, .43, .43, 32, 1, true), shade, lampX, 1.92, -2.08, cabinet);
 
+  const stockingPlaid = makeTexture(128, 192, (ctx) => {
+    ctx.fillStyle = '#9e3d34';
+    ctx.fillRect(0, 0, 128, 192);
+    ctx.translate(64, 96);
+    ctx.rotate(-Math.PI / 5);
+    for (let offset = -150; offset <= 150; offset += 40) {
+      ctx.fillStyle = '#365a42b8';
+      ctx.fillRect(offset, -178, 16, 356);
+      ctx.fillRect(-178, offset, 356, 16);
+      ctx.fillStyle = '#e0b168c4';
+      ctx.fillRect(offset + 18, -178, 2.5, 356);
+      ctx.fillRect(-178, offset + 18, 356, 2.5);
+    }
+  });
+
+  const stockingDots = makeTexture(128, 192, (ctx) => {
+    ctx.fillStyle = '#e8c99b';
+    ctx.fillRect(0, 0, 128, 192);
+    const colors = ['#a54435', '#54774b', '#b7813f'];
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 6; col++) {
+        ctx.fillStyle = colors[(col + row * 2) % colors.length];
+        ctx.beginPath();
+        ctx.arc(col * 25 + (row % 2) * 12, row * 25 + 8, 3.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+
+  const stockingHolly = makeTexture(128, 192, (ctx) => {
+    ctx.fillStyle = '#a23734';
+    ctx.fillRect(0, 0, 128, 192);
+    ctx.fillStyle = '#2b6242';
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(78, 56);
+      ctx.scale(side, 1);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(14, -7, 19, 9);
+      ctx.quadraticCurveTo(11, 7, 10, 16);
+      ctx.quadraticCurveTo(5, 11, 3, 15);
+      ctx.quadraticCurveTo(-3, 9, 0, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#d2604d';
+    for (const [x, y] of [[75, 54], [81, 54], [78, 59]]) {
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  textures.push(stockingPlaid, stockingDots, stockingHolly);
+
+  const sockShape = new T.Shape();
+  sockShape.moveTo(-.18, .03);
+  sockShape.bezierCurveTo(-.16, -.14, -.13, -.30, -.17, -.40);
+  sockShape.bezierCurveTo(-.22, -.49, -.37, -.51, -.377, -.64);
+  sockShape.bezierCurveTo(-.39, -.77, -.25, -.80, -.16, -.75);
+  sockShape.bezierCurveTo(-.06, -.70, -.02, -.62, .09, -.60);
+  sockShape.bezierCurveTo(.20, -.58, .22, -.50, .20, -.40);
+  sockShape.bezierCurveTo(.18, -.24, .19, -.10, .185, .03);
+  sockShape.closePath();
+
+  const cuffShape = new T.Shape();
+  cuffShape.moveTo(-.199, -.086);
+  cuffShape.bezierCurveTo(-.219, -.04, -.222, .04, -.214, .111);
+  cuffShape.quadraticCurveTo(-.052, .086, .202, .116);
+  cuffShape.bezierCurveTo(.221, .054, .214, -.04, .213, -.077);
+  cuffShape.quadraticCurveTo(.027, -.112, -.199, -.086);
+  cuffShape.closePath();
+
+  function stockingGeometry(shape, depth, bevel) {
+    const geometry = new T.ExtrudeGeometry(shape, {
+      depth, bevelEnabled: true, bevelSegments: 3, bevelSize: bevel,
+      bevelThickness: bevel, curveSegments: 14,
+    });
+    const positions = geometry.getAttribute('position');
+    const uv = geometry.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, (positions.getX(i) + .41) / .68, (positions.getY(i) + .82) / .96);
+    }
+    return geometry;
+  }
+
   const stockings = [
-    { x: -4.27, color: '#9e3937', tilt: .2 },
-    { x: -3.62, color: '#365b43', tilt: .15 },
-    { x: -2.97, color: '#b17b56', tilt: .23 },
+    { x: -4.58, map: stockingPlaid, tilt: .24, y: 3.77 },
+    { x: -3.95, map: stockingDots, tilt: .24, y: 3.78 },
+    { x: -3.29, map: stockingHolly, tilt: .19, y: 3.80 },
+    { x: -2.66, color: '#285039', tilt: .20, y: 3.81 },
   ];
-  const cuff = material({ color: '#ebcfaa', bumpMap: weave, bumpScale: .014, roughness: 1 });
-  for (const { x, color, tilt } of stockings) {
-    const knit = material({ color, bumpMap: weave, bumpScale: .019, roughness: 1 });
-    const ankle = mesh(new T.CapsuleGeometry(.14, .36, 4, 12), knit, x, 3.53, -2.49, cabinet);
-    ankle.rotation.z = tilt;
-    const foot = mesh(new T.CapsuleGeometry(.135, .23, 4, 12), knit, x + .04, 3.29, -2.47, cabinet);
-    foot.rotation.z = -.98;
-    box(.33, .13, .13, cuff, x - .05, 3.79, -2.44, cabinet).rotation.z = tilt;
+  const cuff = material({ color: '#f0d9b7', bumpMap: weave, bumpScale: .014, roughness: 1 });
+  const hook = material({ color: '#523c2c', metalness: .24, roughness: .68 });
+  for (const { x, y, map, color, tilt } of stockings) {
+    const group = new T.Group();
+    group.position.set(x, y, -2.54);
+    group.rotation.z = tilt;
+    cabinet.add(group);
+
+    const knit = material({ map: map ?? null, color: color ?? '#ffffff', bumpMap: weave, bumpScale: .016, roughness: 1 });
+    mesh(stockingGeometry(sockShape, .061, .023), knit, 0, 0, .014, group).castShadow = true;
+    mesh(stockingGeometry(cuffShape, .083, .021), cuff, 0, 0, .008, group).castShadow = true;
+    const loop = mesh(new T.TorusGeometry(.046, .01, 8, 20), hook, .084, .141, .014, group);
+    loop.scale.x = .53;
   }
 
   const rug = mesh(new T.CircleGeometry(1, 64), fabric, -1.08, -.056, .12);

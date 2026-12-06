@@ -25,3 +25,5 @@ Include a low brick fireplace under the window with a soft amber glow on the nea
 Outside the window, use snow-covered mountain ridges and falling snow. Leave the ridges bare and keep the near and far layers responsive to camera angle.
 
 Use diffuse warm lighting with restrained glow around the bulbs, candles, and hearth. Favor matte clay, visible walnut grain, woven fabrics, and soft ornament highlights for the miniature room.
+
+Hang four cream-cuffed stockings on the left wall in this order: diagonal plaid, cream with colored dots, red with holly, and dark green.
