@@ -27,3 +27,5 @@ Outside the window, use snow-covered mountain ridges and falling snow. Leave the
 Use diffuse warm lighting with restrained glow around the bulbs, candles, and hearth. Favor matte clay, visible walnut grain, woven fabrics, and soft ornament highlights for the miniature room.
 
 Hang four cream-cuffed stockings on the left wall in this order: diagonal plaid, cream with colored dots, red with holly, and dark green.
+
+Keep the room stylized like a handcrafted miniature. Use rounded, visibly layered tree foliage and softly rounded gift boxes. Keep wall and floor detail muted and let fabric patterns and warm, diffuse light carry the scene.

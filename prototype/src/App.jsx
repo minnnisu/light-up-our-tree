@@ -9,13 +9,63 @@ import {categories, decorations, decorationById, createDecoration, disposeDecora
 import {DecorationIcon} from './DecorationIcon';
 import {buildRoom} from './room';
 function Room({api,catalog,onPlaced,onCancel,onSelected}){const host=useRef();useEffect(()=>{const el=host.current,s=new T.Scene();s.background=new T.Color('#362220');const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.07;el.appendChild(r.domElement);const c=new T.PerspectiveCamera(38,1,.1,60);c.position.set(5.15,4.45,10.8);const ctrl=new OrbitControls(c,r.domElement);ctrl.target.set(.10,2.58,0);ctrl.enableDamping=true;ctrl.enablePan=false;ctrl.minDistance=6;ctrl.maxDistance=15;ctrl.maxPolarAngle=1.5;ctrl.minAzimuthAngle=-.8;ctrl.maxAzimuthAngle=1.1;
-const mat=(color,metalness=0,roughness=.7)=>new T.MeshStandardMaterial({color,metalness,roughness});const wood=mat('#604133'),green=mat('#354b3a',0,.94),snow=mat('#eeeae1');
+const mat=(color,metalness=0,roughness=.7)=>new T.MeshStandardMaterial({color,metalness,roughness});const wood=mat('#604133'),snow=mat('#eeeae1');
 const mesh=(g,m,x,y,z,p=s)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;};
 const room=buildRoom(s);
 let seed=719;const rand=()=>{seed=seed*16807%2147483647;return(seed-1)/2147483646;};const tree=new T.Group();tree.position.x=-.9;s.add(tree);mesh(new T.CylinderGeometry(1.65,1.68,.08,64),snow,0,.03,0,tree);mesh(new T.CylinderGeometry(.16,.23,.6,12),wood,0,.3,0,tree);
-const branchGeo=new T.SphereGeometry(1,12,10);for(let layer=0;layer<18;layer++){const y=.48+layer*.25,radius=1.48*(1-layer/19);for(let k=0;k<12;k++){const a=k/12*Math.PI*2+layer*.67,len=radius*(.68+rand()*.28);const branch=mesh(branchGeo,green,Math.cos(a)*len*.48,y-.07,Math.sin(a)*len*.48,tree);branch.scale.set(.13,len*.62,.13);branch.rotation.z=(Math.cos(a)*.22);}}
-// Rounded foliage clusters create a soft, full canopy instead of sharp, striped boughs.
-const foliage=new T.InstancedMesh(new T.SphereGeometry(1,8,6),room.foliageMaterial,5000),snowTips=new T.InstancedMesh(new T.SphereGeometry(1,8,6),snow,300);const dummy=new T.Object3D();const greens=['#315339','#3d6841','#4c7144','#597b4a'].map(color=>new T.Color(color));for(let i=0;i<5000;i++){const y=.42+rand()*4.48,rad=1.53*(1-(y-.4)/4.95),a=rand()*Math.PI*2,rr=rad*(.45+rand()*.55);dummy.position.set(Math.cos(a)*rr,y,Math.sin(a)*rr);const direction=new T.Vector3(Math.cos(a)*.65,-.72,Math.sin(a)*.65).normalize();dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction);const size=.042+rand()*.028;dummy.scale.set(size*(.7+rand()*.4),size*(2.2+rand()*1.2),size*(.7+rand()*.4));dummy.updateMatrix();foliage.setMatrixAt(i,dummy.matrix);foliage.setColorAt(i,greens[Math.floor(rand()*greens.length)]);}foliage.instanceColor.needsUpdate=true;for(let i=0;i<300;i++){const y=.55+rand()*4.3,rad=1.53*(1-(y-.4)/4.95),a=rand()*Math.PI*2,rr=rad*(.86+rand()*.15);dummy.position.set(Math.cos(a)*rr,y,Math.sin(a)*rr);dummy.rotation.set(rand()*Math.PI,rand()*Math.PI,rand()*Math.PI);const size=.012+rand()*.018;dummy.scale.set(size*1.4,size,size);dummy.updateMatrix();snowTips.setMatrixAt(i,dummy.matrix);}foliage.castShadow=true;foliage.receiveShadow=true;snowTips.castShadow=false;snowTips.receiveShadow=true;tree.add(foliage,snowTips);
+// Overlapping branch tips form soft tiers within the existing placement cone.
+const foliageGeometry = new T.SphereGeometry(1, 14, 9);
+const tierCount = 12;
+const branchesPerTier = 13;
+const foliage = new T.InstancedMesh(foliageGeometry, room.foliageMaterial, tierCount * branchesPerTier);
+const tufts = new T.InstancedMesh(new T.SphereGeometry(1, 10, 7), room.foliageMaterial, 960);
+const snowTips = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), snow, 135);
+const dummy = new T.Object3D();
+const greens = ['#34553d', '#3b6043', '#416547', '#466a48'].map(color => new T.Color(color));
+for (let tier = 0; tier < tierCount; tier++) {
+  const y = .62 + tier * .383;
+  const radius = 1.53 * (1 - (y - .4) / 4.95);
+  for (let branch = 0; branch < branchesPerTier; branch++) {
+    const angle = branch / branchesPerTier * Math.PI * 2 + tier * .24;
+    const reach = radius * (.62 + rand() * .045);
+    dummy.position.set(Math.cos(angle) * reach, y + (rand() - .5) * .085, Math.sin(angle) * reach);
+    dummy.rotation.set(0, -angle, .32);
+    dummy.scale.set(radius * (.35 + rand() * .045), .247 + rand() * .042, radius * .31 + .033);
+    dummy.updateMatrix();
+    const index = tier * branchesPerTier + branch;
+    foliage.setMatrixAt(index, dummy.matrix);
+    foliage.setColorAt(index, greens[Math.floor(rand() * greens.length)]);
+  }
+}
+// Smaller tufts bridge the seams without losing the tiered silhouette.
+for (let i = 0; i < tufts.count; i++) {
+  const y = .55 + rand() * 4.43;
+  const radius = 1.53 * (1 - (y - .4) / 4.95);
+  const angle = rand() * Math.PI * 2;
+  const reach = radius * (.71 + rand() * .23);
+  const size = .034 + rand() * .034;
+  dummy.position.set(Math.cos(angle) * reach, y, Math.sin(angle) * reach);
+  dummy.rotation.set(0, -angle, .47 + rand() * .26);
+  dummy.scale.set(size, size * (1.45 + rand() * .70), size);
+  dummy.updateMatrix();
+  tufts.setMatrixAt(i, dummy.matrix);
+  tufts.setColorAt(i, greens[Math.floor(rand() * greens.length)]);
+}
+for (let i = 0; i < snowTips.count; i++) {
+  const tier = Math.floor(rand() * tierCount);
+  const base = .62 + tier * .383;
+  const radius = 1.53 * (1 - (base - .4) / 4.95);
+  const angle = rand() * Math.PI * 2;
+  const reach = radius * (.79 + rand() * .14);
+  dummy.position.set(Math.cos(angle) * reach, base + .13 + rand() * .065, Math.sin(angle) * reach);
+  dummy.rotation.set(0, -angle, .10);
+  const size = .013 + rand() * .022;
+  dummy.scale.set(size * 1.45, size * .58, size);
+  dummy.updateMatrix();
+  snowTips.setMatrixAt(i, dummy.matrix);
+}
+foliage.castShadow = foliage.receiveShadow = tufts.receiveShadow = snowTips.receiveShadow = true;
+tree.add(foliage, tufts, snowTips);
 const ornaments=[];
 function register(group,position){group.position.copy(position);s.add(group);ornaments.push(group);r.shadowMap.needsUpdate=true;return group;}
 const treeBallPalette=['ball-red','ball-green','ball-gold','ball-red','ball-green','ball-gold','ball-red','ball-green','ball-pearl','ball-silver'];
@@ -30,9 +80,9 @@ for(const [id,x,z,rotation] of gifts){
 }
 let topper=register(createDecoration('topper'),new T.Vector3(-.9,5.15,0));
 const bulbPalette=['#f4c95d','#d45c50','#68a76d','#7195d2'].map(color=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.65,roughness:.45}));for(let i=0;i<190;i++){const y=.4+i/190*4.6,a=i*.69,rr=1.52*(1-(y-.4)/4.95);const bulb=mesh(new T.SphereGeometry(.024,8,6),bulbPalette[i%bulbPalette.length],Math.cos(a)*rr,y,Math.sin(a)*rr,tree);bulb.castShadow=false;}
-const roomAmbient=new T.HemisphereLight('#fff1dc','#bb9184',1.46);s.add(roomAmbient);const sun=new T.DirectionalLight('#ffe2c2',1.16);sun.position.set(-4,6,5);sun.shadow.radius=3;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:9,bottom:-8});sun.shadow.normalBias=.045;s.add(sun);const glow=new T.PointLight('#ffcb94',.48,8,2);glow.position.set(-.8,2,2.5);s.add(glow);
+const roomAmbient=new T.HemisphereLight('#fff0dc','#c69c88',1.65);s.add(roomAmbient);const sun=new T.DirectionalLight('#ffe2c2',.94);sun.position.set(-4,6,5);sun.shadow.radius=4;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-8,right:8,top:9,bottom:-8});sun.shadow.normalBias=.045;s.add(sun);const glow=new T.PointLight('#ffcb94',.48,8,2);glow.position.set(-.8,2,2.5);s.add(glow);
 const mobileLayout=window.matchMedia('(max-width: 800px)');
-const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.23,.69,.95);composer.addPass(bloom);composer.addPass(new OutputPass());let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};const ro=new ResizeObserver(resize);ro.observe(el);ro.observe(catalog.current);mobileLayout.addEventListener('change',resize);r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
+const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.19,.78,1.06);composer.addPass(bloom);composer.addPass(new OutputPass());let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};const ro=new ResizeObserver(resize);ro.observe(el);ro.observe(catalog.current);mobileLayout.addEventListener('change',resize);r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;
 
 // Raycast a continuous canopy so tiny gaps between needles do not reject placement.
 const canopy=new T.Mesh(new T.ConeGeometry(1.58,4.6,64),new T.MeshBasicMaterial({visible:false}));canopy.position.y=2.7;tree.add(canopy);
@@ -67,7 +117,7 @@ function leave(){if(preview)preview.visible=false;}
 function cancel(){down=null;}
 function key(e){if(e.key==='Escape'){clearPicked();if(selected!==null){choose(null);onCancel();}}}
 r.domElement.addEventListener('pointermove',move);r.domElement.addEventListener('pointerdown',press);r.domElement.addEventListener('pointerup',release);r.domElement.addEventListener('pointerleave',leave);r.domElement.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key);
-api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1.46:.28;sun.intensity=v?1.16:0;room.setLit(v);s.background.set(v?'#362220':'#171d29');r.shadowMap.needsUpdate=true;},reset:()=>{c.position.set(5.15,4.45,10.8);ctrl.target.set(.10,2.58,0);},save:()=>{composer.render();let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(time=performance.now()){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
+api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1.65:.28;sun.intensity=v?.94:0;room.setLit(v);s.background.set(v?'#362220':'#171d29');r.shadowMap.needsUpdate=true;},reset:()=>{c.position.set(5.15,4.45,10.8);ctrl.target.set(.10,2.58,0);},save:()=>{composer.render();let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(time=performance.now()){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
   if(width!==lastWidth||height!==lastHeight){
     lastWidth=width;lastHeight=height;
     r.setSize(width,height,false);composer.setSize(width,height);
@@ -86,7 +136,7 @@ api.current={choose,removePicked,clearPicked,light:v=>{roomAmbient.intensity=v?1
     c.zoom=1;
     c.clearViewOffset();
   }
-}}ctrl.update();room.animate(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',resize);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);canopy.material.dispose();ctrl.dispose();room.dispose();wood.dispose();green.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
+}}ctrl.update();room.animate(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',resize);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);canopy.material.dispose();ctrl.dispose();room.dispose();foliage.dispose();tufts.dispose();snowTips.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
 export function App(){
   const api=useRef();
   const catalog=useRef();

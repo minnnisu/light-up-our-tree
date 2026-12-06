@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const categories = [
   { id: 'tree', name: '트리' }, { id: 'lights', name: '조명' },
@@ -155,11 +156,11 @@ export function createDecoration(id, lit = true) {
   } else {
     main.roughness=.86; main.metalness=0; white.roughness=.69; white.metalness=0;
     const round=id==='gift-round',wide=id==='gift-rectangle',w=wide?.95:.55,h=wide?.38:.55,d=wide?.5:.55;
-    mesh(round?new T.CylinderGeometry(.34,.34,h,32):new T.BoxGeometry(w,h,d),main,0,h/2);
-    mesh(round?new T.CylinderGeometry(.36,.36,.07,32):new T.BoxGeometry(w+.04,.07,d+.04),main,0,h+.015);
-    box(.065,h+.09,round?.69:d+.05,white,0,h/2);
-    box(round?.69:w+.05,.04,.065,white,0,h+.06);
-    for(const sign of [-1,1]) {const loop=mesh(new T.TorusGeometry(.09,.022,6,18),gold,sign*.085,h+.12);loop.rotation.x=Math.PI/2-.35;}
+    mesh(round?new T.CylinderGeometry(.34,.34,h,32):new RoundedBoxGeometry(w,h,d,2,.032),main,0,h/2);
+    mesh(round?new T.CylinderGeometry(.36,.36,.07,32):new RoundedBoxGeometry(w+.04,.07,d+.04,2,.023),main,0,h+.015);
+    box(.087,h+.09,round?.69:d+.05,white,0,h/2);
+    box(round?.69:w+.05,.04,.087,white,0,h+.06);
+    for(const sign of [-1,1]) {const loop=mesh(new T.TorusGeometry(.095,.027,8,20),gold,sign*.085,h+.12);loop.rotation.x=Math.PI/2-.35;}
   }
   // Dispose unused materials as well as those attached to meshes.
   const used=new Set(group.children.map(child=>child.material));
