@@ -16,7 +16,9 @@ Catalog UI preference: omit the “장식 고르기” heading, the separate “
 
 Lighting controls: keep the 주변 밝기 slider at the top of the scene. It adjusts the room fill and main light from 0 to 100 and starts at 30. A value of 70 preserves the original lighting intensity. Omit the room light switch.
 
-Room UI palette: use a slightly darker warm cream with dark brown text for readability. Use translucent surfaces on the decoration panel, placement bar, and scene controls on desktop and mobile. Blur the scene behind these surfaces to keep labels readable. Use warm brown for selected catalog tabs and cards.
+Room UI typography: use Jua for rounded Korean lettering, with slightly larger labels on tabs and scene controls.
+
+Room UI palette: use a slightly darker warm cream with dark brown text for readability. Use translucent surfaces on the decoration panel, placement bar, and scene controls on desktop and mobile. Blur the scene behind these surfaces to keep labels readable. Use light warm brown for the brightness slider and the fill of selected catalog tabs and cards. Show selection without a border and retain the keyboard focus outline.
 
 Mobile viewport: extend the 3D room to the viewport edges, keep interactive controls inside the device safe areas, and use a dark room brown for the browser tint and page background.
 
@@ -24,7 +26,7 @@ Room view: provide a UI 숨기기 button that hides the decoration and brightnes
 
 Graphics art direction: follow the December 2026 graphics brief. Build an original, warm miniature room inspired by the rounded silhouettes and readable proportions of Animal Crossing: New Horizons. Use a cream inventory, matte pale timber, soft green foliage, and restrained gold and cranberry accents. Use a wide, softly lit view from roughly 30–40 degrees above the room.
 
-Tree art direction: use full, overlapping branches in deep forest and olive greens, with downward-sweeping needle tips visible from the front and at an angle without decorations or tree lighting. Keep a continuous taper toward the crown. Default decorations are large gold and white snowflakes, softly glowing vertical icicles, warm bulbs, and a bright eight-point star. Keep the gold garland available in the catalog. Attach decorations to the visible foliage surface.
+Tree art direction: use full, overlapping branches in deep forest and olive greens, with downward-sweeping needle tips visible from the front and at an angle without decorations or tree lighting. Keep a continuous taper toward the crown. Default decorations are large gold and white snowflakes, softly glowing vertical icicles, warm bulbs, and a bright eight-point star. Offer glowing snowflakes and icicles in the tree catalog. Keep both the default and newly placed tree snowflakes lit. Wrap the tree with a default gold garland with a gently curved band, rounded short fringe, and a soft finish. Omit it and curtain lights from the catalog. Use 80% of the original model size for ball ornaments and pinecones. Give ball ornaments a softly glossy finish with visible highlights. Offer a mini gift box and a stocking as hanging tree ornaments. Omit the standalone ribbon. Attach decorations to the visible foliage surface.
 
 Keep the low brick fireplace, four cream-cuffed stockings (diagonal plaid, cream with colored dots, red with holly, dark green), and the blue snowy night window. Keep the compact window and the enlarged low fireplace centered beneath it. Keep the bare mountain ridges responsive to the camera angle. Let the fireplace, lamp, and candles warm nearby surfaces gently. Use quiet wood grain and woven fabric details so the main shapes read first.
 
@@ -37,3 +39,5 @@ Set a softly lit snow globe with a miniature winter cabin and an open wooden mus
 
 Gift art direction: cluster different parcel sizes and silhouettes beneath the tree. Use red, forest green, and warm ivory wrapping with dots, plaid, or stripes and contrasting ribbon.
 Place a low pale-wood oval table and two round timber stools on the open floor in front of the tree. Keep the tabletop clear.
+
+Stylized 3D direction: apply warm miniature styling to the whole room and its controls. Keep the tree's overlapping, downward-sweeping needles. Soften the foliage silhouette and shading, use plump rounded furniture and gift shapes, and keep material textures subdued. Pair translucent cream controls with light warm brown selection and dark brown focus outlines.
