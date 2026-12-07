@@ -7,7 +7,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {categories, decorations, decorationById, createDecoration, createTreeIcicle, disposeDecoration} from './decorations';
+import {categories, decorations, decorationById, createDecoration, createTreeGarland, disposeDecoration} from './decorations';
 import {DecorationIcon} from './DecorationIcon';
 import {buildRoom, windowOpening} from './room';
 
@@ -33,14 +33,18 @@ resetCamera();
 const tree = new T.Group();
 tree.position.x = -.9;
 s.add(tree);
-mesh(new T.CylinderGeometry(1.76,1.8,.08,64),snow,0,.03,0,tree);
+const snowSkirt = new T.LatheGeometry([
+  [0, -.09], [1.69, -.09], [1.76, -.075], [1.80, -.045], [1.80, -.02],
+  [1.77, .012], [1.69, .036], [1.55, .045], [0, .045],
+].map(([radius, height]) => new T.Vector2(radius, height)), 64);
+mesh(snowSkirt,snow,0,.03,0,tree);
 mesh(new T.CylinderGeometry(.16,.23,.6,12),wood,0,.3,0,tree);
 // Fill the gaps between the outer branch sprays with a shaded inner canopy.
 const canopyGeometry = new T.CylinderGeometry(1, 1, treeTip - treeBase, 90, 144, true);
 const vertices = canopyGeometry.attributes.position;
 const colors = [];
-const lightGreen = new T.Color('#34513b');
-const deepGreen = new T.Color('#192f24');
+const lightGreen = new T.Color('#4e6540');
+const deepGreen = new T.Color('#23392a');
 const color = new T.Color();
 for (let i = 0; i < vertices.count; i++) {
   const y = vertices.getY(i) + (treeBase + treeTip) / 2;
@@ -65,6 +69,12 @@ function treeSurfaceAt(height, angle, clearance = 0) {
   return hit?.point.addScaledVector(outward, clearance);
 }
 
+const garland = foliageOnly ? null : createTreeGarland((height, angle) => {
+  const point = treeSurfaceAt(height, angle);
+  return point ? Math.hypot(point.x - tree.position.x, point.z) : 0;
+});
+if (garland) tree.add(garland);
+
 const topperPosition = new T.Vector3(tree.position.x, treeTip + .23, 0);
 const ornaments=[];
 function register(group,position){group.position.copy(position);s.add(group);ornaments.push(group);r.shadowMap.needsUpdate=true;return group;}
@@ -74,15 +84,12 @@ if (!foliageOnly) {
     const angle = i * 2.39996 + .65;
     const position = treeSurfaceAt(height, angle, .155);
     if (!position) continue;
-    const flake = createDecoration('snowflake');
+    const flake = createDecoration('tree-snowflake');
     const surface = flake.children[0].material;
     surface.color.set(i % 2 ? '#faf5e8' : '#ebc36a');
+    surface.emissive.copy(surface.color);
     surface.metalness = i % 2 ? .08 : .26;
     flake.scale.setScalar(.80 + (1 - i / 18) * .30);
-    const stem = new T.Mesh(new T.CylinderGeometry(.009, .009, .19 / flake.scale.x, 6), surface);
-    stem.rotation.x = Math.PI / 2;
-    stem.position.z = -.095 / flake.scale.x;
-    flake.add(stem);
     flake.rotation.set(-.3, Math.PI / 2 - angle, i * .35, 'YXZ');
     register(flake, position);
   }
@@ -93,7 +100,8 @@ if (!foliageOnly) {
     const length = .43 + (i % 4) * .052;
     const position = treeSurfaceAt(height, angle, .15);
     if (position) {
-      const icicle = register(createTreeIcicle(length), position);
+      const icicle = register(createDecoration('tree-icicle'), position);
+      icicle.scale.y = length / .5;
       icicle.rotation.y = Math.PI / 2 - angle;
     }
   }
@@ -127,8 +135,8 @@ if (!foliageOnly) {
     bulb.castShadow = false;
   }
 }
-const roomAmbient = new T.HemisphereLight('#fff7e9', '#b6a293', 1.85);
-const keyLight = new T.DirectionalLight('#fff2e1', 1.85);
+const roomAmbient = new T.HemisphereLight('#fff3de', '#d1b6a2', 2.45);
+const keyLight = new T.DirectionalLight('#fff0df', 1.25);
 keyLight.position.set(-3.4, 8.1, 6.2);
 keyLight.target.position.set(-.85, 2.18, 0);
 keyLight.castShadow = true;
@@ -141,14 +149,14 @@ treeGlow.visible = !foliageOnly;
 s.add(roomAmbient, keyLight, keyLight.target, treeGlow);
 const referenceAmbient = roomAmbient.intensity;
 const referenceKey = keyLight.intensity;
-const dimAmbient = .28;
+const dimAmbient = .32;
 function setBrightness(brightness) {
   const strength = brightness / REFERENCE_BRIGHTNESS;
   roomAmbient.intensity = dimAmbient + (referenceAmbient - dimAmbient) * strength;
   keyLight.intensity = referenceKey * strength;
 }
 setBrightness(DEFAULT_BRIGHTNESS);
-const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.16,.65,1.12);composer.addPass(bloom);composer.addPass(new OutputPass());let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};
+const composer=new EffectComposer(r);composer.addPass(new RenderPass(s,c));const bloom=new UnrealBloomPass(new T.Vector2(el.clientWidth,el.clientHeight),.12,.66,1.16);composer.addPass(bloom);composer.addPass(new OutputPass());let resizePending=true,lastWidth=0,lastHeight=0;const resize=()=>{resizePending=true;};
 function changeLayout() {
   resetCamera();
   resize();
@@ -179,10 +187,12 @@ function locate(e){
   setRay(e);const item=decorationById[selected];
   if(item.target==='tree'||item.target==='topper'){
     const hit=ray.intersectObjects(foliage)[0];if(!hit)return null;
-    if(selected==='garland')return new T.Vector3(-.9,0,0);
     if(item.target==='topper')return topperPosition;
     const point=tree.worldToLocal(hit.point.clone());
-    point.add(new T.Vector3(point.x,0,point.z).normalize().multiplyScalar(.10));return tree.localToWorld(point);
+    const outward = new T.Vector3(point.x, 0, point.z).normalize();
+    if (item.hangs) preview.rotation.y = Math.atan2(outward.x, outward.z);
+    point.addScaledVector(outward, item.treeClearance ?? .10);
+    return tree.localToWorld(point);
   }
   const plane=new T.Plane(item.target==='window'?new T.Vector3(0,0,1):new T.Vector3(0,1,0),item.target==='window'?-windowOpening.z:.055);
   const point=ray.ray.intersectPlane(plane,new T.Vector3());if(!point)return null;
@@ -201,7 +211,7 @@ function locate(e){
 function choose(id){clearPicked();selected=id;if(preview){preview.removeFromParent();disposeDecoration(preview);preview=null;}r.domElement.style.cursor=id===null?'grab':'crosshair';if(id!==null){preview=createDecoration(id);const target=decorationById[id].target;if(target==='window'||target==='floor')previewBounds.setFromObject(preview).expandByScalar(.04);preview.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=.55;o.material.depthWrite=false;}});preview.visible=false;s.add(preview);}}
 function move(e){if(selected===null)return;const point=locate(e);preview.visible=!!point;if(point)preview.position.copy(point);}
 function press(e){down={x:e.clientX,y:e.clientY,id:e.pointerId};}
-function release(e){if(!down||e.pointerId!==down.id)return;const distance=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(distance>7||catalog.current.parentElement.inert)return;if(selected===null){pickOrnament(e);return;}const point=locate(e);if(!point)return;const group=createDecoration(selected);if(selected==='topper'&&topper)removeGroup(topper);register(group,point);if(selected==='topper')topper=group;if(!reducedMotion.matches){group.scale.setScalar(.77);settling.set(group,performance.now());}choose(null);onPlaced();}
+function release(e){if(!down||e.pointerId!==down.id)return;const distance=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(distance>7||catalog.current.parentElement.inert)return;if(selected===null){pickOrnament(e);return;}const point=locate(e);if(!point)return;const group=createDecoration(selected);group.rotation.copy(preview.rotation);if(selected==='topper'&&topper)removeGroup(topper);register(group,point);if(selected==='topper')topper=group;if(!reducedMotion.matches){group.scale.setScalar(.77);settling.set(group,performance.now());}choose(null);onPlaced();}
 function leave(){if(preview)preview.visible=false;}
 function cancel(){down=null;}
 function key(e){if(e.key==='Escape'){clearPicked();if(selected!==null){choose(null);onCancel();}}}
@@ -225,7 +235,7 @@ api.current={choose,removePicked,clearPicked,setBrightness,reset:resetCamera,sav
     c.zoom=1;
     c.clearViewOffset();
   }
-}}ctrl.update();room.animate(time);animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',changeLayout);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);ctrl.dispose();keyLight.dispose();room.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
+}}ctrl.update();room.animate(time);animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',changeLayout);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);if(garland){garland.removeFromParent();disposeDecoration(garland);}ctrl.dispose();keyLight.dispose();room.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
 export function App(){
   const api=useRef();
   const catalog=useRef();

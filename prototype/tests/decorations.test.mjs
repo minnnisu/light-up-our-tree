@@ -15,7 +15,7 @@ test('every catalog item produces a finite, nonempty 3D decoration', () => {
 });
 
 test('decoration lights emit only when enabled', () => {
-  for (const id of ['led', 'curtain', 'star-light', 'topper']) {
+  for (const id of ['led', 'star-light', 'topper', 'tree-snowflake', 'tree-icicle']) {
     for (const lit of [false, true]) {
       const group = createDecoration(id, lit);
       const bulbs = group.children.filter(m => m.material.userData.decorationLight);
@@ -27,7 +27,7 @@ test('decoration lights emit only when enabled', () => {
 });
 
 test('deleting a compound decoration disposes its resources once and preserves another copy', () => {
-  const first = createDecoration('curtain'), second = createDecoration('curtain');
+  const first = createDecoration('led'), second = createDecoration('led');
   const resources = new Set(first.children.flatMap(m => [m.geometry, m.material]));
   const disposed = new Map();
   for (const resource of resources) resource.addEventListener('dispose', () => disposed.set(resource, (disposed.get(resource) || 0) + 1));

@@ -4,8 +4,8 @@ import { canopyRadius } from './treeProfile.js';
 export function createBranchGeometry() {
   const positions = [];
   const colors = [];
-  const dark = new Color('#1b3628');
-  const green = new Color('#405c35');
+  const dark = new Color('#274331');
+  const green = new Color('#627744');
 
   function triangle(a, b, c, shade) {
     for (const point of [a, b, c]) {
@@ -30,7 +30,7 @@ export function createBranchGeometry() {
       const tipRadius = radius + Math.min(radius * .48, .05 + variation * .16);
       const sweep = Math.cos(i * 5 + row) * width;
       const shade = dark.clone().lerp(green, .32 + variation * .55);
-      const underside = shade.clone().multiplyScalar(.65);
+      const underside = shade.clone().multiplyScalar(.82);
 
       function point(along, across, lift) {
         const vertex = outward.clone().multiplyScalar(tipRadius - length * (1 - along));

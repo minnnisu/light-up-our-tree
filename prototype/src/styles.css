@@ -1,5 +1,11 @@
-@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
-:root{font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#202824;background:#392116;font-synthesis:none;--accent:#247454;--muted:#7a827e;--line:#edf0ed}
+@font-face{
+  font-family:Jua;
+  src:url('./fonts/Jua-Regular.woff2') format('woff2');
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+}
+:root{font-family:Jua,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#202824;background:#392116;font-synthesis:none;--accent:#247454;--muted:#7a827e;--line:#edf0ed}
 *{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid #82baa0;outline-offset:4px}button{transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}button:active{transform:scale(.98)}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100svh;background:linear-gradient(120deg,#e9dfd2,#b9aa96 62%,#d9cebd)}.canvas-area{position:relative;min-height:700px;overflow:hidden}.scene{position:absolute;inset:0}.scene canvas{display:block;touch-action:none}
 aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[hidden]{display:none}
@@ -17,7 +23,7 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
 
 /* Decoration catalog */
 .category-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px;background:#43534612;border-radius:14px}
-.category-tabs button{border:0;background:transparent;border-radius:10px;min-height:42px;color:#515c54;font-size:14px;font-weight:600}
+.category-tabs button{border:0;background:transparent;border-radius:10px;min-height:42px;color:#515c54;font-size:16px}
 .category-tabs button[aria-selected=true]{background:#ffffffbf;color:#216243;box-shadow:0 2px 7px #253d2610}
 .category-tabs button:hover{color:#216243}
 .decoration-list{margin-top:8px}
@@ -27,10 +33,10 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
 }
 .decoration-list .choice{
   flex:0 0 104px;width:104px;aspect-ratio:1;justify-content:center;
-  gap:6px;padding:6px;border-radius:16px;font-size:12px;line-height:1.25;word-break:keep-all;
+  gap:6px;padding:6px;border-radius:16px;font-size:13px;line-height:1.25;letter-spacing:0;word-break:keep-all;
 }
 .decoration-icon{width:46px;height:46px;flex-shrink:0;filter:drop-shadow(0 5px 5px #52544913)}
-.choice small{display:block;color:#59665d;font-size:10px;font-weight:400;margin-top:3px}
+.choice small{display:block;color:#59665d;font-size:11px;font-weight:400;margin-top:3px}
 @media(min-width:801px){aside{height:100svh;overflow-y:auto}}
 @media(max-width:800px){
   html{overscroll-behavior-y:none}
@@ -84,54 +90,61 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
 
 /* Cream inventory surfaces for the softly lit room. */
 main{
-  --panel:#f1e2c7d9;
-  --panel-border:#a783526e;
-  --ink:#32271c;
-  --secondary-ink:#514032;
-  --control:#f7ead3b8;
-  --control-hover:#f9edd9;
-  --focus-ink:#2b553e;
+  --panel:#f4e4cbb8;
+  --panel-radius:24px;
+  --panel-border:#ac835b68;
+  --ink:#352418;
+  --secondary-ink:#574032;
+  --control:#ffefd7a6;
+  --control-hover:#fff2decc;
+  --selected-bg:#e4c5a4dc;
+  --control-accent:#a57952;
+  --selected-ink:#3e2919;
+  --focus-ink:#583422;
   color:var(--ink);
 }
 main .workspace{background:#e9dbb8}
 main button:focus-visible{outline-color:var(--focus-ink);outline-offset:2px}
 main #decoration-panel{
-  --selected-bg:#cda77b;
-  --selected-border:#795433;
-  --selected-ink:#3e2919;
   --focus-ink:var(--selected-ink);
   padding:14px;
   background:var(--panel);
   border:1px solid var(--panel-border);
-  border-radius:20px;
+  border-radius:var(--panel-radius);
   color:var(--ink);
   box-shadow:0 14px 32px #392b2229;
   backdrop-filter:blur(10px);
 }
 /* Keep the catalog measurable so mobile framing stays fixed in view mode. */
 main .workspace[data-viewing=true] #decoration-panel{visibility:hidden}
-main .category-tabs{background:#765e471e}
+main .category-tabs{background:#89614b25;border-radius:18px}
+main .category-tabs button{border-radius:14px}
 main .category-tabs button{color:var(--secondary-ink)}
 main .category-tabs button:hover{background:var(--control);color:var(--ink)}
 main .category-tabs button[aria-selected=true]{
   background:var(--selected-bg);
   color:var(--selected-ink);
-  box-shadow:inset 0 0 0 1px var(--selected-border);
+  box-shadow:none;
 }
-main .choice{background:var(--control);border-color:transparent;color:var(--ink)}
+main .choice{border-radius:20px;background:var(--control);border-color:transparent;color:var(--ink)}
 main .choice:hover{background:var(--control-hover)}
 main .choice.selected{
   background:var(--selected-bg);
-  border-color:var(--selected-border);
+  border-color:transparent;
   color:var(--selected-ink);
   box-shadow:none;
 }
 main .choice small,main .placement-copy span{color:var(--secondary-ink)}
-main .decoration-list .choices{scrollbar-color:var(--selected-border) transparent}
+main .decoration-list .choices{scrollbar-color:var(--control-accent) transparent}
 main .decoration-icon{filter:drop-shadow(0 3px 5px #30291e30)}
 main .placement-copy{display:grid;gap:3px}
-main .placement-copy span{font-size:12px}
-main .placement-hint, main .toast{background:var(--panel);color:var(--ink);border-color:var(--panel-border)}
+main .placement-copy strong{font-size:15px}
+main .placement-copy span{font-size:13px}
+main .placement-hint, main .toast{
+  background:var(--panel);color:var(--ink);border-color:var(--panel-border);
+  backdrop-filter:blur(12px);
+}
+main .placement-hint{border-radius:var(--panel-radius)}
 main .placement-hint .decoration-icon{width:36px;height:36px}
 main .placement-hint button,main .mobile-placement button{
   color:var(--ink);
@@ -140,9 +153,9 @@ main .placement-hint button,main .mobile-placement button{
 .view-toggle{
   position:absolute;z-index:2;top:24px;right:24px;
   min-height:44px;padding:0 13px;
-  border:1px solid var(--panel-border);border-radius:14px;
+  border:1px solid var(--panel-border);border-radius:999px;
   background:var(--panel);color:var(--ink);
-  font-size:12px;font-weight:600;
+  font-size:14px;
   backdrop-filter:blur(10px);
 }
 .view-toggle:hover{background:var(--control-hover)}
@@ -152,15 +165,15 @@ main .placement-hint button,main .mobile-placement button{
   display:flex;flex-direction:column;justify-content:center;
   width:154px;min-width:0;
   padding:6px 12px 3px;
-  border:1px solid var(--panel-border);border-radius:16px;
+  border:1px solid var(--panel-border);border-radius:20px;
   background:var(--panel);color:var(--ink);
-  font-size:12px;font-weight:600;
+  font-size:14px;
   backdrop-filter:blur(12px);
 }
 .brightness-control input{
   display:block;
   width:100%;min-width:0;height:30px;margin:0;
-  accent-color:#52785d;
+  accent-color:var(--control-accent);
   cursor:pointer;
 }
 .brightness-control input:focus-visible{
