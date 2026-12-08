@@ -7,7 +7,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {categories, decorations, decorationById, createDecoration, createTreeGarland, disposeDecoration} from './decorations';
+import {categories, decorations, decorationById, createDecoration, disposeDecoration} from './decorations';
 import {DecorationIcon} from './DecorationIcon';
 import {buildRoom, windowOpening} from './room';
 
@@ -68,12 +68,6 @@ function treeSurfaceAt(height, angle, clearance = 0) {
   const hit = surfaceRay.intersectObjects(foliage)[0];
   return hit?.point.addScaledVector(outward, clearance);
 }
-
-const garland = foliageOnly ? null : createTreeGarland((height, angle) => {
-  const point = treeSurfaceAt(height, angle);
-  return point ? Math.hypot(point.x - tree.position.x, point.z) : 0;
-});
-if (garland) tree.add(garland);
 
 const topperPosition = new T.Vector3(tree.position.x, treeTip + .23, 0);
 const ornaments=[];
@@ -194,7 +188,7 @@ api.current={choose,removePicked,clearPicked,setBrightness,reset:resetCamera,sav
     c.zoom=1;
     c.clearViewOffset();
   }
-}}ctrl.update();room.animate(time);animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',changeLayout);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);if(garland){garland.removeFromParent();disposeDecoration(garland);}ctrl.dispose();keyLight.dispose();room.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
+}}ctrl.update();room.animate(time);animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',changeLayout);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);ctrl.dispose();keyLight.dispose();room.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
 export function App(){
   const api=useRef();
   const catalog=useRef();

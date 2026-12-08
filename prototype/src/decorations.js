@@ -1,5 +1,4 @@
 import * as T from 'three';
-import { canopyRadius } from './treeProfile.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export const categories = [
@@ -309,76 +308,6 @@ export function createDecoration(id, lit = true) {
   for(const mat of [main,gold,white,wire,luminous,...ledMaterials]) if(!used.has(mat))mat.dispose();
   return group;
 }
-export function createTreeGarland(surfaceRadius) {
-  const group = new T.Group();
-  const main = new T.MeshStandardMaterial({
-    color: '#be9455', metalness: .13, roughness: .79, side: T.DoubleSide,
-  });
-  const gold = new T.MeshStandardMaterial({
-    color: '#d3ab6c', metalness: .18, roughness: .75, side: T.DoubleSide,
-  });
-  const mesh = (geometry, material) => group.add(new T.Mesh(geometry, material));
-
-  const turns = 3.05;
-  const startHeight = .82;
-  const endHeight = 4.68;
-  // Sample the outer needles along the spiral, then interpolate to keep the band smooth.
-  const sampleCount = 140;
-  const offsets = Array.from({ length: sampleCount + 1 }, (_, i) => {
-    const t = i / sampleCount;
-    const y = startHeight + t * (endHeight - startHeight);
-    const angle = .36 + t * Math.PI * 2 * turns;
-    return Math.max(0, surfaceRadius(y, angle) - canopyRadius(y, angle));
-  });
-  const clearance = (t) => {
-    const index = T.MathUtils.clamp(t, 0, 1) * sampleCount;
-    const lower = Math.floor(index);
-    return T.MathUtils.lerp(offsets[lower], offsets[Math.min(lower + 1, sampleCount)], index - lower);
-  };
-  const point = (t, drop = 0, relief = 0) => {
-    const y = startHeight + t * (endHeight - startHeight);
-    const angle = .36 + t * Math.PI * 2 * turns;
-    const radius = canopyRadius(y - drop, angle) + .065 + relief + clearance(t);
-    return [Math.cos(angle) * radius, y - drop, Math.sin(angle) * radius];
-  };
-
-  const path = [];
-  const band = [];
-  const bandIndices = [];
-  const fringe = [];
-  const steps = 560;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const width = .091 - .029 * t;
-    const top = point(t);
-    path.push(top);
-    band.push(...top, ...point(t, width * .23, .014), ...point(t, width * .46, .009));
-    if (i === steps) break;
-
-    const row = i * 3;
-    bandIndices.push(row, row + 1, row + 3, row + 3, row + 1, row + 4);
-    bandIndices.push(row + 1, row + 2, row + 4, row + 4, row + 2, row + 5);
-
-    const looseEnd = width * (.80 + .09 * Math.sin(i * 2.4));
-    const left = point(t + .10 / steps, width * .39, .010);
-    const right = point(t + .90 / steps, width * .39, .010);
-    const tipLeft = point(t + .23 / steps, looseEnd - .008, .017);
-    const tip = point(t + .54 / steps, looseEnd, .019);
-    const tipRight = point(t + .83 / steps, looseEnd - .008, .018);
-    fringe.push(...left, ...tipLeft, ...tip, ...left, ...tip, ...right, ...right, ...tip, ...tipRight);
-  }
-  for (const [vertices, surface, indices] of [[band, main, bandIndices], [fringe, gold]]) {
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-    if (indices) geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    mesh(geometry, surface);
-  }
-  const cord = new T.CatmullRomCurve3(path.map(([x, y, z]) => new T.Vector3(x, y, z)));
-  mesh(new T.TubeGeometry(cord, steps, .010, 8, false), gold);
-  return group;
-}
-
 export function disposeDecoration(group) {
   const materials = new Set();
   group.traverse(o => { o.geometry?.dispose(); if(o.material) materials.add(o.material); });
