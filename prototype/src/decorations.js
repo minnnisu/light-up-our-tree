@@ -1,55 +1,9 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-export const categories = [
-  { id: 'tree', name: '트리' }, { id: 'lights', name: '조명' },
-  { id: 'window', name: '창문' }, { id: 'gifts', name: '선물' },
-];
-export const decorations = [
-  { id: 'plush-bear', category: 'gifts', name: '크림 테디', detail: '포근한 곰 인형', target: 'floor', color: '#d5bfa0' },
-  { id: 'plush-bunny', category: 'gifts', name: '스노우 버니', detail: '긴 귀 토끼 인형', target: 'floor', color: '#eee7da' },
-  { id: 'plush-deer', category: 'gifts', name: '윈터 루돌프', detail: '작은 순록 인형', target: 'floor', color: '#b89b7c' },
-  { id: 'ball-gold', category: 'tree', name: '샴페인 골드', detail: '볼 오너먼트', target: 'tree', color: '#d5ae58' },
-  { id: 'ball-pearl', category: 'tree', name: '스노우 펄', detail: '볼 오너먼트', target: 'tree', color: '#f1e6d1' },
-  { id: 'ball-silver', category: 'tree', name: '실버 글라스', detail: '볼 오너먼트', target: 'tree', color: '#bfc9c6' },
-  { id: 'ball-red', category: 'tree', name: '크랜베리 레드', detail: '볼 오너먼트', target: 'tree', color: '#c66d5c' },
-  { id: 'ball-green', category: 'tree', name: '포레스트 그린', detail: '볼 오너먼트', target: 'tree', color: '#79a778' },
-  { id: 'tree-snowflake', category: 'tree', name: '눈송이', target: 'tree', color: '#faf5e8', hangs: true, treeClearance: .15 },
-  { id: 'tree-icicle', category: 'tree', name: '고드름', target: 'tree', color: '#ecf5ff', hangs: true, treeClearance: .15 },
-  { id: 'tree-gift', category: 'tree', name: '미니 선물 상자', target: 'tree', color: '#557856', hangs: true,
-    wrap: { size: [.28, .23, .25], lid: '#63855e', ribbon: '#e7c17b' } },
-  { id: 'tree-gift-dots', category: 'tree', name: '레드 도트 상자', target: 'tree', color: '#aa3f47', hangs: true,
-    wrap: { size: [.28, .23, .25], pattern: 'dots', accent: '#f7ce91', lid: '#b74c50', ribbon: '#f2daae' } },
-  { id: 'tree-gift-plaid', category: 'tree', name: '네이비 체크 상자', target: 'tree', color: '#314966', hangs: true,
-    wrap: { size: [.28, .23, .25], pattern: 'plaid', accent: '#88b1c6', lid: '#456881', ribbon: '#e7bd77' } },
-  { id: 'tree-gift-stripes', category: 'tree', name: '크림 줄무늬 상자', target: 'tree', color: '#f0d6ab', hangs: true,
-    wrap: { size: [.28, .23, .25], pattern: 'stripes', accent: '#b77853', lid: '#f1dbb7', ribbon: '#ad4e4a' } },
-  { id: 'tree-stocking', category: 'tree', name: '크리스마스 양말', target: 'tree', color: '#a84349', hangs: true },
-  { id: 'tree-stocking-plaid', category: 'tree', name: '그린 체크 양말', target: 'tree', color: '#35583d', hangs: true,
-    pattern: 'plaid', accent: '#c3b777' },
-  { id: 'tree-stocking-dots', category: 'tree', name: '블루 도트 양말', target: 'tree', color: '#456c97', hangs: true,
-    pattern: 'dots', accent: '#f2e3c8' },
-  { id: 'tree-stocking-stripes', category: 'tree', name: '베리 줄무늬 양말', target: 'tree', color: '#914064', hangs: true,
-    pattern: 'stripes', accent: '#e8acb4' },
-  { id: 'pinecone', category: 'tree', name: '솔방울', target: 'tree', color: '#826044' },
-  { id: 'topper', category: 'tree', name: '별 모양 꼭대기 장식', target: 'topper', color: '#d5ae58' },
-  { id: 'led', category: 'lights', name: 'LED 줄전구', target: 'tree', color: '#e9c46e' },
-  { id: 'star-light', category: 'lights', name: '별 모양 조명', target: 'window', color: '#e9c46e' },
-  { id: 'snowflake', category: 'window', name: '눈송이 스티커', target: 'window', color: '#f1e6d1' },
-  { id: 'paper-star', category: 'window', name: '종이 별', target: 'window', color: '#f1e6d1' },
-  { id: 'hanging', category: 'window', name: '매달이 오너먼트', target: 'window', color: '#d5ae58' },
-  { id: 'gift-round', category: 'gifts', name: '크림 원형 상자', target: 'floor', color: '#e9d5ae',
-    wrap: { size: [.64, .40, .64], round: true, lid: '#efe1c3', ribbon: '#9d252c' } },
-  { id: 'gift-square', category: 'gifts', name: '레드 도트 상자', target: 'floor', color: '#b92e30',
-    wrap: { size: [.77, .68, .71], pattern: 'dots', accent: '#db6250', lid: '#b92e30', ribbon: '#c5a059' } },
-  { id: 'gift-rectangle', category: 'gifts', name: '그린 체크 상자', target: 'floor', color: '#244638',
-    wrap: { size: [.83, .32, .52], pattern: 'plaid', accent: '#769271', lid: '#315440', ribbon: '#d1b67e' } },
-  { id: 'gift-striped', category: 'gifts', name: '레드 줄무늬 상자', target: 'floor', color: '#a92f35',
-    wrap: { size: [.48, .43, .46], pattern: 'stripes', accent: '#e47766', lid: '#bd4645', ribbon: '#e8cd8d' } },
-  { id: 'gift-tall', category: 'gifts', name: '아이보리 키 큰 상자', target: 'floor', color: '#e8d4a6',
-    wrap: { size: [.40, .88, .35], lid: '#f2e2bf', ribbon: '#416447' } },
-];
-export const decorationById = Object.fromEntries(decorations.map(item => [item.id, item]));
+import { decorationById } from './decorationCatalog.js';
+export { categories, decorations, decorationById } from './decorationCatalog.js';
+
 function wrappingTexture(color, { pattern, accent }) {
   const size = 128;
   const pixels = new Uint8Array(size * size * 4);
