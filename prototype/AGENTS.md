@@ -4,6 +4,8 @@ Run the local server yourself and open the preview in the browser available to t
 
 Use “트리를 밝혀줘” as the browser tab title.
 
+Cloudflare uses one public decorating room at `/tree`. Redirect the root and legacy room links there. Show the live connection count, including the current tab, and keep the invitation copy button. Omit the “함께 꾸미기” button.
+
 Before making substantial visual changes, use the Product Design plugin's `get-context` skill when the visual source is unclear or no longer matches the current goal. When the user gives durable prototype-specific design feedback, preferences, or decisions, record them in `AGENTS.md`.
 
 When implementing from a selected generated mock, treat that image as the source of truth for layout, component anatomy, density, spacing, color, typography, visible content, and hierarchy.

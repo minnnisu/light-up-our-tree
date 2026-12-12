@@ -223,7 +223,6 @@ main .placement-hint button,main .mobile-placement button{
 .share-controls input { width:100%;padding:8px; }
 .share-status { padding:8px 12px; }
 .share-status button { display:block;margin-top:4px; }
-.invalid-room { padding:24px;color:var(--ink);background:var(--panel); }
 @media(max-width:800px) {
   .share-controls {
     top:calc(68px + env(safe-area-inset-top));

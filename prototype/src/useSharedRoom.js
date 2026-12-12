@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TREE_SOCKET_PATH } from './sharedProtocol.js';
 
 const ACK_TIMEOUT = 8000;
 const errors = {
@@ -8,15 +9,16 @@ const errors = {
   storage: '장식을 저장하지 못했어요. 다시 시도해 주세요.',
 };
 
-export function useSharedRoom(roomId, scene, notify) {
+export function useSharedRoom(enabled, scene, notify) {
   const [status, setStatus] = useState('connecting');
+  const [count, setCount] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const connection = useRef(null);
 
   useEffect(() => {
-    if (!roomId) return;
-    const url = new URL(`/api/tree/${roomId}/ws`, location.href);
+    if (!enabled) return;
+    const url = new URL(TREE_SOCKET_PATH, location.href);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     let socket;
     let version = null;
@@ -70,9 +72,15 @@ export function useSharedRoom(roomId, scene, notify) {
           clearTimeout(timer);
           version = message.version;
           scene.current?.applySnapshot(message.ornaments);
+          setCount(message.count);
           setStatus('ready');
           failures = 0;
           if (pending) transmit();
+          return;
+        }
+
+        if (message.type === 'presence') {
+          setCount(message.count);
           return;
         }
 
@@ -105,6 +113,7 @@ export function useSharedRoom(roomId, scene, notify) {
         if (stopped || socket !== current) return;
         clearTimeout(timer);
         version = null;
+        setCount(null);
         if (roomFull || event.code === 4001) {
           setStatus('full');
           return;
@@ -141,7 +150,7 @@ export function useSharedRoom(roomId, scene, notify) {
       clearTimeout(retryTimer);
       socket.close();
     };
-  }, [roomId, scene, notify]);
+  }, [enabled, scene, notify]);
 
-  return { status, saving, error, connection };
+  return { status, count, saving, error, connection };
 }

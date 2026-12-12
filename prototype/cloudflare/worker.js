@@ -3,7 +3,7 @@ import { decorationById } from '../src/decorationCatalog.js';
 import {
   floorBounds, floorY, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
 } from '../src/placement.js';
-import { roomIdFromPath, uuidV4 } from '../src/sharedProtocol.js';
+import { TREE_PATH, TREE_SOCKET_PATH, uuidV4 } from '../src/sharedProtocol.js';
 
 const MAX_ORNAMENTS = 100;
 const MAX_CONNECTIONS = 32;
@@ -13,17 +13,23 @@ const TEXT_ENCODER = new TextEncoder();
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const roomId = url.pathname.endsWith('/ws')
-      ? roomIdFromPath(url.pathname.slice(0, -3), '/api/tree/')
-      : null;
-    if (!roomId) return new Response('Room not found', { status: 404 });
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      if (url.pathname === '/' || url.pathname.startsWith(`${TREE_PATH}/`)) {
+        url.pathname = TREE_PATH;
+        return Response.redirect(url, 302);
+      }
+      if (url.pathname === TREE_PATH) {
+        return env.ASSETS.fetch(request);
+      }
+    }
+    if (url.pathname !== TREE_SOCKET_PATH) return new Response('Room not found', { status: 404 });
     if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response('WebSocket required', { status: 426 });
     }
     if (request.headers.get('Origin') !== url.origin) {
       return new Response('Origin denied', { status: 403 });
     }
-    return env.TREE_ROOMS.getByName(roomId).fetch(request);
+    return env.TREE_ROOMS.getByName('public-tree').fetch(request);
   },
 };
 
@@ -93,10 +99,21 @@ export class TreeRoom extends DurableObject {
     return this.sql.exec('SELECT version FROM room_version WHERE id = 1').one().version;
   }
 
+  connectedEditors(exclude) {
+    return this.ctx.getWebSockets('editor').filter(peer =>
+      peer !== exclude && peer.readyState === WebSocket.OPEN);
+  }
+
+  broadcastPresence(peers, count = peers.length) {
+    const message = JSON.stringify({ type: 'presence', count });
+    for (const peer of peers) send(peer, message);
+  }
+
   fetch() {
     const [client, server] = Object.values(new WebSocketPair());
     const response = new Response(null, { status: 101, webSocket: client });
-    if (this.ctx.getWebSockets('editor').length >= MAX_CONNECTIONS) {
+    const peers = this.connectedEditors();
+    if (peers.length >= MAX_CONNECTIONS) {
       this.ctx.acceptWebSocket(server);
       send(server, JSON.stringify({ type: 'room-full' }));
       server.close(4001, 'Room full');
@@ -104,12 +121,14 @@ export class TreeRoom extends DurableObject {
     }
     const snapshot = JSON.stringify({
       type: 'snapshot',
+      count: peers.length + 1,
       version: this.version(),
       ornaments: this.sql.exec('SELECT id, kind, x, y, z FROM ornaments ORDER BY id').toArray(),
     });
     this.ctx.acceptWebSocket(server, ['editor']);
     server.serializeAttachment({ tokens: 3, at: Date.now() });
     send(server, snapshot);
+    this.broadcastPresence(peers, peers.length + 1);
     return response;
   }
 
@@ -188,5 +207,8 @@ export class TreeRoom extends DurableObject {
 
   webSocketClose(socket, code) {
     if (code !== 1006) socket.close();
+    if (this.ctx.getTags(socket).includes('editor')) {
+      this.broadcastPresence(this.connectedEditors(socket));
+    }
   }
 }
