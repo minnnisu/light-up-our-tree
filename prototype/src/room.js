@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { windowCenter, windowScale, glassWidth, glassHeight } from './placement.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 function makeTexture(width, height, paint) {
@@ -12,21 +13,9 @@ function makeTexture(width, height, paint) {
   return texture;
 }
 
-const windowCenter = { x: 1.1, y: 3.37 };
-const windowScale = .8;
-const glassWidth = 4.84;
-const glassHeight = 4.46;
 const sillY = -2.35;
 const lowerTrimY = -2.28;
 const horizontalTrimHeight = .22;
-
-export const windowOpening = {
-  left: windowCenter.x - glassWidth * windowScale / 2,
-  right: windowCenter.x + glassWidth * windowScale / 2,
-  bottom: windowCenter.y - glassHeight * windowScale / 2,
-  top: windowCenter.y + glassHeight * windowScale / 2,
-  z: -2.12,
-};
 
 export function buildRoom(scene) {
   let seed = 581;

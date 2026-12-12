@@ -1,6 +1,9 @@
-import { canopyRadius, treeBase, treeTip, treeFootprint } from './treeProfile.js';
+import { canopyRadius } from './treeProfile.js';
+import { floorBounds, floorY, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening } from './placement.js';
+import { roomIdFromPath } from './sharedProtocol.js';
+import { useSharedRoom } from './useSharedRoom.js';
 import { createBranchGeometry } from './treeBranches.js';
-import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import * as T from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -9,11 +12,11 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {categories, decorations, decorationById, createDecoration, disposeDecoration} from './decorations';
 import {DecorationIcon} from './DecorationIcon';
-import {buildRoom, windowOpening} from './room';
+import {buildRoom} from './room';
 
 const DEFAULT_BRIGHTNESS = 30;
 const REFERENCE_BRIGHTNESS = 70;
-function Room({api,catalog,onPlaced,onCancel,onSelected}){const host=useRef();useEffect(()=>{const el=host.current,s=new T.Scene();s.background=new T.Color('#e9dbb8');const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.0;el.appendChild(r.domElement);const c=new T.PerspectiveCamera(32,1,.1,60);const ctrl=new OrbitControls(c,r.domElement);ctrl.enableDamping=true;ctrl.enablePan=false;ctrl.minDistance=6;ctrl.maxDistance=24;ctrl.minPolarAngle=.63;ctrl.maxPolarAngle=1.4;ctrl.minAzimuthAngle=-.8;ctrl.maxAzimuthAngle=1.1;
+function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}){const host=useRef();useEffect(()=>{const el=host.current,s=new T.Scene();s.background=new T.Color('#e9dbb8');const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(Math.min(devicePixelRatio,1.7));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.0;el.appendChild(r.domElement);const c=new T.PerspectiveCamera(32,1,.1,60);const ctrl=new OrbitControls(c,r.domElement);ctrl.enableDamping=true;ctrl.enablePan=false;ctrl.minDistance=6;ctrl.maxDistance=24;ctrl.minPolarAngle=.63;ctrl.maxPolarAngle=1.4;ctrl.minAzimuthAngle=-.8;ctrl.maxAzimuthAngle=1.1;
 const mat=(color,metalness=0,roughness=.7)=>new T.MeshStandardMaterial({color,metalness,roughness});const wood=mat('#967252'),snow=mat('#fff4da');
 const mesh=(g,m,x,y,z,p=s)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;};
 const room=buildRoom(s);
@@ -31,7 +34,7 @@ function resetCamera() {
 }
 resetCamera();
 const tree = new T.Group();
-tree.position.x = -.9;
+tree.position.x = treeX;
 s.add(tree);
 const snowSkirt = new T.LatheGeometry([
   [0, -.09], [1.69, -.09], [1.76, -.075], [1.80, -.045], [1.80, -.02],
@@ -69,8 +72,12 @@ function treeSurfaceAt(height, angle, clearance = 0) {
   return hit?.point.addScaledVector(outward, clearance);
 }
 
-const topperPosition = new T.Vector3(tree.position.x, treeTip + .23, 0);
+const topperPosition = new T.Vector3(...topperCoordinates);
 const ornaments=[];
+const sharedGroups = new Map();
+const sharedOrnaments = new Map();
+let sharedSceneDirty = false;
+let sharedSnapshot = false;
 function register(group,position){group.position.copy(position);s.add(group);ornaments.push(group);r.shadowMap.needsUpdate=true;return group;}
 let topper = null;
 const bulbPalette = ['#fff1c6', '#ffcf80'].map(color =>
@@ -134,8 +141,54 @@ const ray=new T.Raycaster(),pointer=new T.Vector2();let selected=null,down=null,
 function clearPicked(){if(picked){picked.scale.copy(picked.userData.originalScale);picked=null;}onSelected(false);}
 function setRay(e){const rect=el.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);ray.setFromCamera(pointer,c);s.updateMatrixWorld(true);}
 function pickOrnament(e){setRay(e);const hit=ray.intersectObjects(ornaments,true)[0];clearPicked();if(hit){let root=hit.object;while(!ornaments.includes(root))root=root.parent;picked=root;if(settling.delete(picked))picked.scale.setScalar(1);picked.userData.originalScale=picked.scale.clone();picked.scale.multiplyScalar(1.12);onSelected(true);}}
-function removeGroup(group){settling.delete(group);group.removeFromParent();ornaments.splice(ornaments.indexOf(group),1);if(group===topper)topper=null;disposeDecoration(group);r.shadowMap.needsUpdate=true;}
-function removePicked(){if(!picked)return false;const group=picked;clearPicked();removeGroup(group);return true;}
+function removeGroup(group){if(group===picked)clearPicked();settling.delete(group);group.removeFromParent();ornaments.splice(ornaments.indexOf(group),1);if(group===topper)topper=null;disposeDecoration(group);r.shadowMap.needsUpdate=true;}
+function removePicked() {
+  if (!picked) return false;
+  if (sharedConnection) {
+    return sharedConnection.current?.submit({ type: 'remove', id: picked.userData.sharedId });
+  }
+  removeGroup(picked);
+  return true;
+}
+function applySnapshot(list) {
+  sharedOrnaments.clear();
+  for (const ornament of list) sharedOrnaments.set(ornament.id, ornament);
+  sharedSceneDirty = true;
+  sharedSnapshot = true;
+}
+function applyChange({ removedId, ornament }) {
+  if (removedId) sharedOrnaments.delete(removedId);
+  if (ornament) sharedOrnaments.set(ornament.id, ornament);
+  sharedSceneDirty = true;
+}
+function addDecoration(kind, point, animate) {
+  const group = createDecoration(kind);
+  if (decorationById[kind].hangs) group.rotation.y = Math.atan2(point.x - treeX, point.z);
+  if (kind === 'topper' && topper) removeGroup(topper);
+  register(group, point);
+  if (kind === 'topper') topper = group;
+  if (animate && !reducedMotion.matches) {
+    group.scale.setScalar(.77);
+    settling.set(group, performance.now());
+  }
+  return group;
+}
+function updateSharedScene() {
+  if (!sharedSceneDirty) return;
+  for (const [id, group] of sharedGroups) {
+    if (sharedOrnaments.has(id)) continue;
+    removeGroup(group);
+    sharedGroups.delete(id);
+  }
+  for (const { id, kind, x, y, z } of sharedOrnaments.values()) {
+    if (sharedGroups.has(id)) continue;
+    const group = addDecoration(kind, new T.Vector3(x, y, z), !sharedSnapshot);
+    group.userData.sharedId = id;
+    sharedGroups.set(id, group);
+  }
+  sharedSceneDirty = false;
+  sharedSnapshot = false;
+}
 function locate(e){
   setRay(e);const item=decorationById[selected];
   if(item.target==='tree'||item.target==='topper'){
@@ -147,10 +200,10 @@ function locate(e){
     point.addScaledVector(outward, item.treeClearance ?? .10);
     return tree.localToWorld(point);
   }
-  const plane=new T.Plane(item.target==='window'?new T.Vector3(0,0,1):new T.Vector3(0,1,0),item.target==='window'?-windowOpening.z:.055);
+  const plane=new T.Plane(item.target==='window'?new T.Vector3(0,0,1):new T.Vector3(0,1,0),item.target==='window'?-windowOpening.z:-floorY);
   const point=ray.ray.intersectPlane(plane,new T.Vector3());if(!point)return null;
   if(item.target==='floor'){
-    if(point.x < -4.5 || point.x > 5 || point.z < -1.5 || point.z > 5
+    if(point.x < floorBounds.left || point.x > floorBounds.right || point.z < floorBounds.back || point.z > floorBounds.front
       || Math.hypot(point.x-tree.position.x,point.z) <= treeFootprint) return null;
     floorPreviewBounds.copy(previewBounds).translate(point);
     if(room.seatingBounds.some(bounds => bounds.intersectsBox(floorPreviewBounds))) return null;
@@ -164,12 +217,33 @@ function locate(e){
 function choose(id){clearPicked();selected=id;if(preview){preview.removeFromParent();disposeDecoration(preview);preview=null;}r.domElement.style.cursor=id===null?'grab':'crosshair';if(id!==null){preview=createDecoration(id);const target=decorationById[id].target;if(target==='window'||target==='floor')previewBounds.setFromObject(preview).expandByScalar(.04);preview.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=.55;o.material.depthWrite=false;}});preview.visible=false;s.add(preview);}}
 function move(e){if(selected===null)return;const point=locate(e);preview.visible=!!point;if(point)preview.position.copy(point);}
 function press(e){down={x:e.clientX,y:e.clientY,id:e.pointerId};}
-function release(e){if(!down||e.pointerId!==down.id)return;const distance=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(distance>7||catalog.current.parentElement.inert)return;if(selected===null){pickOrnament(e);return;}const point=locate(e);if(!point)return;const group=createDecoration(selected);group.rotation.copy(preview.rotation);if(selected==='topper'&&topper)removeGroup(topper);register(group,point);if(selected==='topper')topper=group;if(!reducedMotion.matches){group.scale.setScalar(.77);settling.set(group,performance.now());}choose(null);onPlaced();}
+function release(e) {
+  if (!down || e.pointerId !== down.id) return;
+  const distance = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  down = null;
+  if (distance > 7 || catalog.current.parentElement.inert) return;
+  if (selected === null) {
+    pickOrnament(e);
+    return;
+  }
+  const point = locate(e);
+  if (!point) return;
+  if (sharedConnection) {
+    const { x, y, z } = point;
+    if (!sharedConnection.current?.submit({ type: 'add', kind: selected, x, y, z })) return;
+    choose(null);
+    onCancel();
+    return;
+  }
+  addDecoration(selected, point, true);
+  choose(null);
+  onPlaced();
+}
 function leave(){if(preview)preview.visible=false;}
 function cancel(){down=null;}
 function key(e){if(e.key==='Escape'){clearPicked();if(selected!==null){choose(null);onCancel();}}}
 r.domElement.addEventListener('pointermove',move);r.domElement.addEventListener('pointerdown',press);r.domElement.addEventListener('pointerup',release);r.domElement.addEventListener('pointerleave',leave);r.domElement.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key);
-api.current={choose,removePicked,clearPicked,setBrightness,reset:resetCamera,save:()=>{composer.render();let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(time=performance.now()){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
+api.current={choose,removePicked,clearPicked,applySnapshot,applyChange,setBrightness,reset:resetCamera,save:()=>{composer.render();let a=document.createElement('a');a.download='our-christmas-2026.png';a.href=r.domElement.toDataURL();a.click();}};let frame;function tick(time=performance.now()){if(resizePending){resizePending=false;const width=el.clientWidth,height=el.clientHeight;if(width>0&&height>0){
   if(width!==lastWidth||height!==lastHeight){
     lastWidth=width;lastHeight=height;
     r.setSize(width,height,false);composer.setSize(width,height);
@@ -188,7 +262,7 @@ api.current={choose,removePicked,clearPicked,setBrightness,reset:resetCamera,sav
     c.zoom=1;
     c.clearViewOffset();
   }
-}}ctrl.update();room.animate(time);animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',changeLayout);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);ctrl.dispose();keyLight.dispose();room.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
+}}ctrl.update();room.animate(time);updateSharedScene();animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',changeLayout);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);ctrl.dispose();keyLight.dispose();room.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
 export function App(){
   const api=useRef();
   const catalog=useRef();
@@ -203,6 +277,35 @@ export function App(){
   const [selectedOrnament,setSelectedOrnament]=useState(false);
   const [brightness,setBrightness]=useState(DEFAULT_BRIGHTNESS);
   const [toast,setToast]=useState('');
+  const [showInvite,setShowInvite]=useState(false);
+  const toastTimer=useRef();
+  const shareAvailable=import.meta.env.MODE==='cloudflare';
+  const roomId=shareAvailable ? roomIdFromPath(location.pathname) : null;
+  const invalidRoom=shareAvailable && location.pathname.startsWith('/tree/') && !roomId;
+  const notify=useCallback((message)=>{
+    clearTimeout(toastTimer.current);
+    setToast(message);
+    toastTimer.current=setTimeout(()=>setToast(''),3200);
+  },[]);
+  useEffect(()=>()=>clearTimeout(toastTimer.current),[]);
+  const shared=useSharedRoom(roomId,api,notify);
+  const roomStatus={
+    connecting:'방에 연결 중이에요.',
+    reconnecting:'연결이 끊겼어요. 다시 연결 중이에요.',
+    full:'방이 가득 찼어요.',
+    ready:shared.saving ? '장식을 저장 중이에요.' : '',
+  }[shared.status];
+  const inviteUrl=roomId ? new URL(`/tree/${roomId}`,location.origin).href : '';
+
+  async function copyInvite(){
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setShowInvite(false);
+      notify('초대 링크를 복사했어요');
+    } catch {
+      setShowInvite(true);
+    }
+  }
   useEffect(() => {
     api.current?.setBrightness(brightness);
   }, [brightness]);
@@ -260,11 +363,6 @@ export function App(){
     document.getElementById('tab-'+categories[next].id).focus();
   }
 
-  function notify(t){
-    setToast(t);
-    setTimeout(()=>setToast(''),3200);
-  }
-
   function select(id,button){
     lastChoice.current={
       button,
@@ -290,16 +388,31 @@ export function App(){
     setViewing(!viewing);
   }
 
+  if(invalidRoom)return <main className="invalid-room">
+    <p>올바른 초대 링크가 아니에요.</p>
+    <a href="/">트리로 돌아가기</a>
+  </main>;
+
   return <main>
     <div className="workspace" data-placing={placing} data-viewing={viewing}>
       <section className="canvas-area">
-        <Room api={api} catalog={catalog} onSelected={setSelectedOrnament} onPlaced={()=>{setPlacing(false);notify('원하는 위치에 장식을 달았어요');}} onCancel={()=>setPlacing(false)}/>
+        <Room api={api} catalog={catalog} onSelected={setSelectedOrnament} sharedConnection={roomId ? shared.connection : null} onPlaced={()=>{setPlacing(false);notify('원하는 위치에 장식을 달았어요');}} onCancel={()=>setPlacing(false)}/>
         <button
           ref={viewToggle}
           type="button"
           className="view-toggle"
           onClick={toggleView}
         >{viewing?'UI 보이기':'UI 숨기기'}</button>
+        {!viewing&&shareAvailable&&<div className="share-controls">
+          {roomId ? <button type="button" onClick={copyInvite}>초대 링크 복사</button>
+            : <button type="button" onClick={()=>location.assign(`/tree/${crypto.randomUUID()}`)}>함께 꾸미기</button>}
+          {showInvite&&<input aria-label="초대 링크" readOnly value={inviteUrl}
+            autoFocus onFocus={event=>event.currentTarget.select()} />}
+          {roomId&&(roomStatus||shared.error)&&<div className="share-status" role="status">
+            {shared.error||roomStatus}
+            {shared.status==='full'&&<button type="button" onClick={()=>shared.connection.current?.retry()}>다시 연결</button>}
+          </div>}
+        </div>}
         {!viewing&&<label className="brightness-control">
           <span>주변 밝기</span>
           <input
@@ -317,7 +430,8 @@ export function App(){
         </div>}
         {!viewing&&selectedOrnament&&!placing&&<div className="placement-hint">
           선택한 장식
-          <button className="delete-ornament" onClick={()=>{if(api.current.removePicked())notify('장식을 삭제했어요');}}>삭제</button>
+          <button className="delete-ornament" disabled={!!roomId&&(shared.status!=='ready'||shared.saving)}
+            onClick={()=>{if(api.current.removePicked()&&!roomId)notify('장식을 삭제했어요');}}>삭제</button>
           <button onClick={()=>api.current.clearPicked()}>취소</button>
         </div>}
       </section>

@@ -198,3 +198,35 @@ main .placement-hint button,main .mobile-placement button{
   .view-toggle{top:calc(16px + env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right))}
   main #decoration-panel{padding:10px 14px 8px}
 }
+
+.share-controls {
+  position:absolute;
+  z-index:2;
+  top:76px;
+  right:24px;
+  display:grid;
+  justify-items:end;
+  gap:6px;
+  max-width:min(290px, calc(100% - 32px));
+  color:var(--ink);
+  font-size:14px;
+}
+.share-controls button,.share-controls input,.share-status {
+  border:1px solid var(--panel-border);
+  background:var(--panel);
+  color:inherit;
+  border-radius:16px;
+  backdrop-filter:blur(12px);
+}
+.share-controls button { min-height:44px;padding:0 13px; }
+.share-controls button:hover { background:var(--control-hover); }
+.share-controls input { width:100%;padding:8px; }
+.share-status { padding:8px 12px; }
+.share-status button { display:block;margin-top:4px; }
+.invalid-room { padding:24px;color:var(--ink);background:var(--panel); }
+@media(max-width:800px) {
+  .share-controls {
+    top:calc(68px + env(safe-area-inset-top));
+    right:max(16px,env(safe-area-inset-right));
+  }
+}
