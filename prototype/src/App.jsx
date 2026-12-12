@@ -1,6 +1,6 @@
 import { canopyRadius } from './treeProfile.js';
 import { floorBounds, floorY, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening } from './placement.js';
-import { roomIdFromPath } from './sharedProtocol.js';
+import { TREE_PATH } from './sharedProtocol.js';
 import { useSharedRoom } from './useSharedRoom.js';
 import { createBranchGeometry } from './treeBranches.js';
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -280,22 +280,20 @@ export function App(){
   const [showInvite,setShowInvite]=useState(false);
   const toastTimer=useRef();
   const shareAvailable=import.meta.env.MODE==='cloudflare';
-  const roomId=shareAvailable ? roomIdFromPath(location.pathname) : null;
-  const invalidRoom=shareAvailable && location.pathname.startsWith('/tree/') && !roomId;
   const notify=useCallback((message)=>{
     clearTimeout(toastTimer.current);
     setToast(message);
     toastTimer.current=setTimeout(()=>setToast(''),3200);
   },[]);
   useEffect(()=>()=>clearTimeout(toastTimer.current),[]);
-  const shared=useSharedRoom(roomId,api,notify);
+  const shared=useSharedRoom(shareAvailable,api,notify);
   const roomStatus={
     connecting:'방에 연결 중이에요.',
     reconnecting:'연결이 끊겼어요. 다시 연결 중이에요.',
     full:'방이 가득 찼어요.',
     ready:shared.saving ? '장식을 저장 중이에요.' : '',
   }[shared.status];
-  const inviteUrl=roomId ? new URL(`/tree/${roomId}`,location.origin).href : '';
+  const inviteUrl=new URL(TREE_PATH,location.origin).href;
 
   async function copyInvite(){
     try {
@@ -388,15 +386,10 @@ export function App(){
     setViewing(!viewing);
   }
 
-  if(invalidRoom)return <main className="invalid-room">
-    <p>올바른 초대 링크가 아니에요.</p>
-    <a href="/">트리로 돌아가기</a>
-  </main>;
-
   return <main>
     <div className="workspace" data-placing={placing} data-viewing={viewing}>
       <section className="canvas-area">
-        <Room api={api} catalog={catalog} onSelected={setSelectedOrnament} sharedConnection={roomId ? shared.connection : null} onPlaced={()=>{setPlacing(false);notify('원하는 위치에 장식을 달았어요');}} onCancel={()=>setPlacing(false)}/>
+        <Room api={api} catalog={catalog} onSelected={setSelectedOrnament} sharedConnection={shareAvailable ? shared.connection : null} onPlaced={()=>{setPlacing(false);notify('원하는 위치에 장식을 달았어요');}} onCancel={()=>setPlacing(false)}/>
         <button
           ref={viewToggle}
           type="button"
@@ -404,11 +397,11 @@ export function App(){
           onClick={toggleView}
         >{viewing?'UI 보이기':'UI 숨기기'}</button>
         {!viewing&&shareAvailable&&<div className="share-controls">
-          {roomId ? <button type="button" onClick={copyInvite}>초대 링크 복사</button>
-            : <button type="button" onClick={()=>location.assign(`/tree/${crypto.randomUUID()}`)}>함께 꾸미기</button>}
+          {shared.status==='ready'&&shared.count!==null&&<div className="share-status">현재 접속자 {shared.count}명</div>}
+          <button type="button" onClick={copyInvite}>초대 링크 복사</button>
           {showInvite&&<input aria-label="초대 링크" readOnly value={inviteUrl}
             autoFocus onFocus={event=>event.currentTarget.select()} />}
-          {roomId&&(roomStatus||shared.error)&&<div className="share-status" role="status">
+          {(roomStatus||shared.error)&&<div className="share-status" role="status">
             {shared.error||roomStatus}
             {shared.status==='full'&&<button type="button" onClick={()=>shared.connection.current?.retry()}>다시 연결</button>}
           </div>}
@@ -430,8 +423,8 @@ export function App(){
         </div>}
         {!viewing&&selectedOrnament&&!placing&&<div className="placement-hint">
           선택한 장식
-          <button className="delete-ornament" disabled={!!roomId&&(shared.status!=='ready'||shared.saving)}
-            onClick={()=>{if(api.current.removePicked()&&!roomId)notify('장식을 삭제했어요');}}>삭제</button>
+          <button className="delete-ornament" disabled={shareAvailable&&(shared.status!=='ready'||shared.saving)}
+            onClick={()=>{if(api.current.removePicked()&&!shareAvailable)notify('장식을 삭제했어요');}}>삭제</button>
           <button onClick={()=>api.current.clearPicked()}>취소</button>
         </div>}
       </section>
