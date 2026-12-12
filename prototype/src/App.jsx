@@ -7,7 +7,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {categories, decorations, decorationById, createDecoration, createTreeGarland, disposeDecoration} from './decorations';
+import {categories, decorations, decorationById, createDecoration, disposeDecoration} from './decorations';
 import {DecorationIcon} from './DecorationIcon';
 import {buildRoom, windowOpening} from './room';
 
@@ -69,57 +69,10 @@ function treeSurfaceAt(height, angle, clearance = 0) {
   return hit?.point.addScaledVector(outward, clearance);
 }
 
-const garland = foliageOnly ? null : createTreeGarland((height, angle) => {
-  const point = treeSurfaceAt(height, angle);
-  return point ? Math.hypot(point.x - tree.position.x, point.z) : 0;
-});
-if (garland) tree.add(garland);
-
 const topperPosition = new T.Vector3(tree.position.x, treeTip + .23, 0);
 const ornaments=[];
 function register(group,position){group.position.copy(position);s.add(group);ornaments.push(group);r.shadowMap.needsUpdate=true;return group;}
-if (!foliageOnly) {
-  for (let i = 0; i < 18; i++) {
-    const height = 1.02 + i * .193;
-    const angle = i * 2.39996 + .65;
-    const position = treeSurfaceAt(height, angle, .155);
-    if (!position) continue;
-    const flake = createDecoration('tree-snowflake');
-    const surface = flake.children[0].material;
-    surface.color.set(i % 2 ? '#faf5e8' : '#ebc36a');
-    surface.emissive.copy(surface.color);
-    surface.metalness = i % 2 ? .08 : .26;
-    flake.scale.setScalar(.80 + (1 - i / 18) * .30);
-    flake.rotation.set(-.3, Math.PI / 2 - angle, i * .35, 'YXZ');
-    register(flake, position);
-  }
-
-  for (let i = 0; i < 16; i++) {
-    const height = 1.10 + i * .212;
-    const angle = i * 2.39996 + 2.05;
-    const length = .43 + (i % 4) * .052;
-    const position = treeSurfaceAt(height, angle, .15);
-    if (position) {
-      const icicle = register(createDecoration('tree-icicle'), position);
-      icicle.scale.y = length / .5;
-      icicle.rotation.y = Math.PI / 2 - angle;
-    }
-  }
-}
-const gifts = [
-  ['gift-square', -2.95, .70, .23, 1.18],
-  ['gift-tall', .87, -.04, -.26, .94],
-  ['gift-round', -3.03, 1.51, -.20, .92],
-  ['gift-striped', -2.34, 1.73, .27, .92],
-  ['gift-rectangle', .46, .62, -.34, 1.05],
-  ['gift-striped', .12, 1.30, -.11, .79],
-];
-for (const [id, x, z, rotation, scale] of gifts) {
-  const gift = register(createDecoration(id), new T.Vector3(x, -.055, z));
-  gift.rotation.y = rotation;
-  gift.scale.setScalar(scale);
-}
-let topper = foliageOnly ? null : register(createDecoration('topper'), topperPosition);
+let topper = null;
 const bulbPalette = ['#fff1c6', '#ffcf80'].map(color =>
   new T.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 2, roughness: .55 }),
 );
@@ -235,7 +188,7 @@ api.current={choose,removePicked,clearPicked,setBrightness,reset:resetCamera,sav
     c.zoom=1;
     c.clearViewOffset();
   }
-}}ctrl.update();room.animate(time);animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',changeLayout);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);if(garland){garland.removeFromParent();disposeDecoration(garland);}ctrl.dispose();keyLight.dispose();room.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
+}}ctrl.update();room.animate(time);animatePlacement(time);composer.render();frame=requestAnimationFrame(tick);}tick();return()=>{cancelAnimationFrame(frame);ro.disconnect();mobileLayout.removeEventListener('change',changeLayout);r.domElement.removeEventListener('pointermove',move);r.domElement.removeEventListener('pointerdown',press);r.domElement.removeEventListener('pointerup',release);r.domElement.removeEventListener('pointerleave',leave);r.domElement.removeEventListener('pointercancel',cancel);window.removeEventListener('keydown',key);if(preview){preview.removeFromParent();disposeDecoration(preview);}ornaments.forEach(disposeDecoration);ctrl.dispose();keyLight.dispose();room.dispose();wood.dispose();snow.dispose();bulbPalette.forEach(material=>material.dispose());s.traverse(o=>o.geometry?.dispose());composer.dispose();r.dispose();r.domElement.remove();};},[]);return <div className="scene" ref={host} aria-label="드래그해서 둘러보는 3D 크리스마스 트리"/>;}
 export function App(){
   const api=useRef();
   const catalog=useRef();
