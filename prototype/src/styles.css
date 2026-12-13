@@ -5,7 +5,7 @@
   font-weight:400;
   font-display:swap;
 }
-:root{font-family:Jua,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#202824;background:#392116;font-synthesis:none;--accent:#247454;--muted:#7a827e;--line:#edf0ed}
+:root{font-family:Jua,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#202824;background:#28223c;font-synthesis:none;--accent:#247454;--muted:#7a827e;--line:#edf0ed}
 *{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid #82baa0;outline-offset:4px}button{transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}button:active{transform:scale(.98)}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100svh;background:linear-gradient(120deg,#e9dfd2,#b9aa96 62%,#d9cebd)}.canvas-area{position:relative;min-height:700px;overflow:hidden}.scene{position:absolute;inset:0}.scene canvas{display:block;touch-action:none}
 aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[hidden]{display:none}
@@ -90,7 +90,7 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
 
 /* Cream inventory surfaces for the softly lit room. */
 main{
-  --panel:#f4e4cbb8;
+  --panel:#f1e5dcde;
   --panel-radius:24px;
   --panel-border:#ac835b68;
   --ink:#352418;

@@ -81,12 +81,19 @@ test('presence includes the current client and updates on disconnect and reconne
   assert.deepEqual(await first.next('presence'), { type: 'presence', count: 2 });
 });
 
-test('20 simultaneous editors converge, including after reconnect and duplicate delivery', { timeout: 25000 }, async t => {
+test('23 simultaneous editors converge, including after reconnect and duplicate delivery', { timeout: 25000 }, async t => {
   const origin = await runWorker(t);
-  const players = Array.from({ length: 20 }, () => connect(t, origin));
+  const players = Array.from({ length: 23 }, () => connect(t, origin));
   const empty = { type: 'snapshot', version: 0, ornaments: [] };
-  for (const { count, ...snapshot } of await Promise.all(players.map(player => player.next('snapshot')))) {
-    assert.deepEqual(snapshot, empty);
+  const initial = await Promise.all(players.map(player => player.next('snapshot')));
+  assert.equal(Math.max(...initial.map(snapshot => snapshot.count)), players.length);
+  for (const { count, ...snapshot } of initial) assert.deepEqual(snapshot, empty);
+
+  for (const [index, player] of players.entries()) {
+    if (initial[index].count === players.length) continue;
+    let presence;
+    do presence = await player.next('presence'); while (presence.count < players.length);
+    assert.equal(presence.count, players.length);
   }
 
   const additions = players.map((_, index) => add('ball-gold', [index / 100, 2, .3]));
@@ -97,15 +104,17 @@ test('20 simultaneous editors converge, including after reconnect and duplicate 
     for (let count = 0; count < players.length; count++) received.push(await player.next('change'));
     return received;
   }));
-  t.diagnostic(`20 edits received by all 20 clients in ${Math.round(performance.now() - started)} ms locally`);
+  t.diagnostic(`${players.length} edits received by all ${players.length} clients in ${Math.round(performance.now() - started)} ms locally`);
   const [first] = changes;
   for (const received of changes) assert.deepEqual(received, first);
-  assert.deepEqual(first.map(change => change.version), Array.from({ length: 20 }, (_, i) => i + 1));
-  assert.equal(new Set(first.map(change => change.ornament.id)).size, 20);
+  assert.deepEqual(first.map(change => change.version), Array.from({ length: players.length }, (_, i) => i + 1));
+  assert.equal(new Set(first.map(change => change.ornament.id)).size, players.length);
 
   players[0].send(additions[0]);
   assert.deepEqual(await players[0].next('ack'), { type: 'ack', requestId: additions[0].requestId });
 
+  // Allow the room bucket to refill after the 23-edit burst.
+  await delay(240);
   players[1].send(add('topper', topperCoordinates));
   players[2].send(add('topper', topperCoordinates));
   const toppers = await Promise.all(players.map(async player => [
@@ -117,7 +126,7 @@ test('20 simultaneous editors converge, including after reconnect and duplicate 
   assert.equal(latestStar.removedId, initialStar.ornament.id);
 
   const editor = connect(t, origin);
-  assert.equal((await editor.next('snapshot')).ornaments.length, 21);
+  assert.equal((await editor.next('snapshot')).ornaments.length, players.length + 1);
   await Promise.all(players.map(player => player.close()));
   const remove = { type: 'remove', requestId: crypto.randomUUID(), id: first[0].ornament.id };
   editor.send(remove);
@@ -127,8 +136,8 @@ test('20 simultaneous editors converge, including after reconnect and duplicate 
   const snapshots = await Promise.all(rejoined.map(player => player.next('snapshot')));
   for (const { count, ...snapshot } of snapshots) {
     assert.deepEqual(snapshot.ornaments, snapshots[0].ornaments);
-    assert.equal(snapshot.version, 23);
-    assert.equal(snapshot.ornaments.length, 20);
+    assert.equal(snapshot.version, players.length + 3);
+    assert.equal(snapshot.ornaments.length, players.length);
     assert.deepEqual(snapshot.ornaments.filter(item => item.kind === 'topper'), [latestStar.ornament]);
     assert.ok(!snapshot.ornaments.some(item => item.id === remove.id));
   }
