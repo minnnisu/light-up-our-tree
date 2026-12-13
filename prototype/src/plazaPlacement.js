@@ -8,11 +8,12 @@ import { canopyRadius } from './treeProfile.js';
 export const plazaLayoutScale = 1.12;
 export const firHeight = 7.58;
 export const centerpieceHeightScale = 1.30;
+export const centerpieceWidthScale = 1.12;
 export const plinthTop = .34;
 export const plazaCanopy = {
   bottom: plinthTop + (.99 - plinthTop) * centerpieceHeightScale,
   top: plinthTop + (firHeight - plinthTop) * centerpieceHeightScale,
-  radius: 3.25,
+  radius: 3.25 * centerpieceWidthScale,
 };
 export const plazaShop = { x: 6.76 * plazaLayoutScale, z: -5.35 * plazaLayoutScale };
 export const plazaWindow = {

@@ -2,7 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBranchGeometry } from './treeBranches.js';
 import { canopyRadius, treeBase, treeTip } from './treeProfile.js';
-import { centerpieceHeightScale, firHeight, plinthTop } from './plazaPlacement.js';
+import { centerpieceHeightScale, centerpieceWidthScale, firHeight, plinthTop } from './plazaPlacement.js';
 
 export function seededRandom(seed) {
   return () => {
@@ -25,9 +25,10 @@ export function createPlazaTree({ detail = 'centerpiece', snowPatches = 22 } = {
   const base = .99;
   const scale = (firHeight - base) / (treeTip - treeBase);
   const heightScale = detail === 'centerpiece' ? centerpieceHeightScale : 1;
+  const width = scale * (detail === 'centerpiece' ? centerpieceWidthScale : 1);
   const offset = plinthTop + (base - plinthTop - treeBase * scale) * heightScale;
   const foliage = createBranchGeometry(detail);
-  foliage.scale(scale, scale * heightScale, scale).translate(0, offset, 0);
+  foliage.scale(width, scale * heightScale, width).translate(0, offset, 0);
 
   const random = seededRandom(4142);
   const snowGeometry = new T.SphereGeometry(1, 12, 8);
@@ -43,7 +44,7 @@ export function createPlazaTree({ detail = 'centerpiece', snowPatches = 22 } = {
     const patch = snowGeometry.clone().scale(radius * .23, .035 + random() * .015, radius * .10);
     patch.rotateZ(-.53);
     patch.translate(patchRadius, height + .11, 0).rotateY(-angle);
-    patch.scale(scale, scale * heightScale, scale).translate(0, offset, 0);
+    patch.scale(width, scale * heightScale, width).translate(0, offset, 0);
     dusting.push(patch);
   }
   snowGeometry.dispose();
