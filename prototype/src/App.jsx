@@ -428,6 +428,7 @@ export function App(){
   const [viewing,setViewing]=useState(false);
   const [selectedOrnament,setSelectedOrnament]=useState(false);
   const [brightness,setBrightness]=useState(DEFAULT_BRIGHTNESS);
+  const [brightnessOpen,setBrightnessOpen]=useState(false);
   const [toast,setToast]=useState('');
   const [showInvite,setShowInvite]=useState(false);
   const toastTimer=useRef();
@@ -533,6 +534,7 @@ export function App(){
   function toggleView(){
     if(!viewing){
       cancelPlacement();
+      setBrightnessOpen(false);
       setToast('');
     }
     setViewing(!viewing);
@@ -546,8 +548,16 @@ export function App(){
           ref={viewToggle}
           type="button"
           className="view-toggle"
+          aria-label={viewing?'UI 보이기':'UI 숨기기'}
           onClick={toggleView}
-        >{viewing?'UI 보이기':'UI 숨기기'}</button>
+        >
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 16V6a2 2 0 0 1 2-2h12"/>
+            <rect x="7" y="8" width="14" height="12" rx="2"/>
+            <path d={viewing?'m11 15 3-3 3 3':'m11 13 3 3 3-3'}/>
+          </svg>
+        </button>
         {!viewing&&shareAvailable&&<div className="share-controls">
           {shared.status==='ready'&&shared.count!==null&&<div className="share-status">현재 접속자 {shared.count}명</div>}
           <button type="button" onClick={copyInvite}>초대 링크 복사</button>
@@ -558,17 +568,33 @@ export function App(){
             {shared.status==='full'&&<button type="button" onClick={()=>shared.connection.current?.retry()}>다시 연결</button>}
           </div>}
         </div>}
-        {!viewing&&<label className="brightness-control">
-          <span>주변 밝기</span>
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={brightness}
-            aria-valuetext={`${brightness}%`}
-            onChange={event => setBrightness(event.currentTarget.valueAsNumber)}
-          />
-        </label>}
+        {!viewing&&<div className="brightness-control" onKeyDown={event=>{
+          if(event.key!=='Escape'||!brightnessOpen)return;
+          event.stopPropagation();
+          setBrightnessOpen(false);
+          event.currentTarget.querySelector('button').focus();
+        }}>
+          <button type="button" className="brightness-toggle" aria-label="주변 밝기"
+            aria-expanded={brightnessOpen} aria-controls="brightness-slider"
+            onClick={()=>setBrightnessOpen(open=>!open)}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+            </svg>
+          </button>
+          <label id="brightness-slider" className="brightness-slider" hidden={!brightnessOpen}>
+            <span>주변 밝기</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={brightness}
+              aria-valuetext={`${brightness}%`}
+              onChange={event => setBrightness(event.currentTarget.valueAsNumber)}
+            />
+          </label>
+        </div>}
         {!viewing&&placing&&<div className="placement-hint desktop-placement">
           <DecorationIcon item={item}/><div className="placement-copy" role="status"><strong>{item.name}</strong><span>{placementText}</span></div>
           <button onClick={cancelPlacement}>취소</button>

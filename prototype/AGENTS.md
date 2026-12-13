@@ -16,7 +16,7 @@ Decoration catalog: keep four category tabs (트리, 조명, 창문, 선물), sh
 
 Catalog UI preference: omit the “장식 고르기” heading, the separate “접기” button, and the green placement CTA. Clicking a decoration card starts placement. Use matching rounded outer corners for the mobile catalog and placement bar, with the 3D floor extending beneath both. Keep the “주변 밝기” control at the top of the scene on desktop and mobile, independently of the decoration catalog.
 
-Lighting controls: keep the 주변 밝기 slider at the top of the scene. It adjusts the room fill and main light from 0 to 100 and starts at 30. A value of 70 preserves the original lighting intensity. Omit the room light switch.
+Lighting controls: use a brightness icon at the top of the scene to open and close the 주변 밝기 slider. It adjusts the room fill and main light from 0 to 100 and starts at 30. A value of 70 preserves the original lighting intensity. Omit the room light switch.
 
 Room UI typography: use Jua for rounded Korean lettering, with slightly larger labels on tabs and scene controls.
 
@@ -24,7 +24,7 @@ Room UI palette: use the catalog palette defined in `src/styles.css` on desktop 
 
 Mobile viewport: extend the 3D room to the viewport edges, keep interactive controls inside the device safe areas, and use a deep evening violet for the browser tint and page background.
 
-Room view: provide a UI 숨기기 button that hides the decoration and brightness controls while keeping the current camera framing and orbit controls. Leave a compact UI 보이기 button to restore the controls, and support Escape as a keyboard shortcut. Entering this view cancels an active placement.
+Room view: provide a UI 숨기기 button that hides the decoration and brightness controls while keeping the current camera framing and orbit controls. Leave a compact UI 보이기 button to restore the controls, and support Escape as a keyboard shortcut. Use overlapping panels with a downward chevron to hide the UI and an upward chevron to restore it. Entering this view cancels an active placement.
 
 Graphics art direction: use the December 13 outdoor village concept image. Center a broad snow-covered fir on a circular stone plinth. Frame the timber house, bench, shop and lanterns across a stone square under a deep blue winter night sky with small stars and no clouds. Use soft silhouettes, matte surfaces and warm pools of light.
 

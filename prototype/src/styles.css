@@ -162,27 +162,34 @@ main .placement-hint button,main .mobile-placement button{
   background:var(--control-hover);
 }
 .view-toggle{
-  --focus-ink:var(--text-primary);
   position:absolute;z-index:2;top:24px;right:24px;
-  min-height:44px;padding:0 13px;
+}
+.view-toggle,.brightness-toggle{
+  --focus-ink:var(--text-primary);
+  display:grid;place-items:center;
+  width:44px;height:44px;padding:0;
   border:1px solid var(--panel-border);border-radius:999px;
   background:var(--panel-bg);color:var(--text-primary);
   box-shadow:var(--panel-shadow);
-  font-size:14px;
 }
-.view-toggle:hover{background:var(--item-bg)}
+.view-toggle:hover,.brightness-toggle:hover,.brightness-toggle[aria-expanded=true]{background:var(--item-bg)}
 .brightness-control{
   --focus-ink:var(--text-primary);
   position:absolute;z-index:2;top:24px;left:24px;
   max-width:calc(100% - 48px);
-  display:flex;flex-direction:column;justify-content:center;
+}
+.brightness-slider{
+  display:block;
+  margin-top:8px;
   width:154px;min-width:0;
+  max-width:100%;
   padding:6px 12px 3px;
   border:1px solid var(--panel-border);border-radius:20px;
   background:var(--panel-bg);color:var(--text-primary);
   box-shadow:var(--panel-shadow);
   font-size:14px;
 }
+.brightness-slider[hidden]{display:none}
 .brightness-control input{
   display:block;
   width:100%;min-width:0;height:30px;margin:0;
