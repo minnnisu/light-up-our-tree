@@ -6,6 +6,17 @@
   font-display:swap;
 }
 :root{font-family:Jua,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#202824;background:#28223c;font-synthesis:none;--accent:#247454;--muted:#7a827e;--line:#edf0ed}
+:root{
+  --panel-bg:#354638;
+  --panel-border:#A58C65;
+  --tab-bg:#25382B;
+  --tab-active-bg:#49653E;
+  --item-bg:#455747;
+  --item-active-bg:#638653;
+  --text-primary:#F5EDDB;
+  --text-secondary:#D6DFCF;
+  --panel-shadow:0 6px 20px rgba(30, 20, 10, 0.25);
+}
 *{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid #82baa0;outline-offset:4px}button{transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}button:active{transform:scale(.98)}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:100svh;background:linear-gradient(120deg,#e9dfd2,#b9aa96 62%,#d9cebd)}.canvas-area{position:relative;min-height:700px;overflow:hidden}.scene{position:absolute;inset:0}.scene canvas{display:block;touch-action:none}
 aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[hidden]{display:none}
@@ -88,17 +99,14 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
   }
 }
 
-/* Cream inventory surfaces for the softly lit room. */
+/* Cream surfaces for placement guidance and sharing controls. */
 main{
   --panel:#f1e5dcde;
   --panel-radius:24px;
-  --panel-border:#ac835b68;
+  --control-border:#ac835b68;
   --ink:#352418;
   --secondary-ink:#574032;
-  --control:#ffefd7a6;
   --control-hover:#fff2decc;
-  --selected-bg:#e4c5a4dc;
-  --control-accent:#a57952;
   --selected-ink:#3e2919;
   --focus-ink:#583422;
   color:var(--ink);
@@ -106,42 +114,45 @@ main{
 main .workspace{background:#e9dbb8}
 main button:focus-visible{outline-color:var(--focus-ink);outline-offset:2px}
 main #decoration-panel{
-  --focus-ink:var(--selected-ink);
+  --focus-ink:var(--text-primary);
   padding:14px;
-  background:var(--panel);
+  background:var(--panel-bg);
   border:1px solid var(--panel-border);
   border-radius:var(--panel-radius);
-  color:var(--ink);
-  box-shadow:0 14px 32px #392b2229;
-  backdrop-filter:blur(10px);
+  color:var(--text-primary);
+  box-shadow:var(--panel-shadow);
 }
 /* Keep the catalog measurable so mobile framing stays fixed in view mode. */
 main .workspace[data-viewing=true] #decoration-panel{visibility:hidden}
-main .category-tabs{background:#89614b25;border-radius:18px}
-main .category-tabs button{border-radius:14px}
-main .category-tabs button{color:var(--secondary-ink)}
-main .category-tabs button:hover{background:var(--control);color:var(--ink)}
+main .category-tabs{background:var(--tab-bg);border-radius:18px}
+main .category-tabs button{border-radius:14px;color:var(--text-secondary)}
+main .category-tabs button:hover{background:var(--item-bg);color:var(--text-primary)}
 main .category-tabs button[aria-selected=true]{
-  background:var(--selected-bg);
-  color:var(--selected-ink);
+  background:var(--tab-active-bg);
+  color:var(--text-primary);
   box-shadow:none;
 }
-main .choice{border-radius:20px;background:var(--control);border-color:transparent;color:var(--ink)}
-main .choice:hover{background:var(--control-hover)}
-main .choice.selected{
-  background:var(--selected-bg);
+main .decoration-list .choice{
+  border-radius:20px;background:var(--item-bg);border-color:transparent;color:var(--text-primary);
+}
+main .decoration-list .choice:hover{
+  background:color-mix(in srgb,var(--item-bg) 80%,var(--item-active-bg));
+}
+main .decoration-list .choice.selected{
+  background:var(--item-active-bg);
   border-color:transparent;
-  color:var(--selected-ink);
+  color:var(--text-primary);
   box-shadow:none;
 }
-main .choice small,main .placement-copy span{color:var(--secondary-ink)}
-main .decoration-list .choices{scrollbar-color:var(--control-accent) transparent}
+main .decoration-list .choice small{color:var(--text-secondary)}
+main .placement-copy span{color:var(--secondary-ink)}
+main .decoration-list .choices{scrollbar-color:var(--panel-border) transparent}
 main .decoration-icon{filter:drop-shadow(0 3px 5px #30291e30)}
 main .placement-copy{display:grid;gap:3px}
 main .placement-copy strong{font-size:15px}
 main .placement-copy span{font-size:13px}
 main .placement-hint, main .toast{
-  background:var(--panel);color:var(--ink);border-color:var(--panel-border);
+  background:var(--panel);color:var(--ink);border-color:var(--control-border);
   backdrop-filter:blur(12px);
 }
 main .placement-hint{border-radius:var(--panel-radius)}
@@ -151,29 +162,31 @@ main .placement-hint button,main .mobile-placement button{
   background:var(--control-hover);
 }
 .view-toggle{
+  --focus-ink:var(--text-primary);
   position:absolute;z-index:2;top:24px;right:24px;
   min-height:44px;padding:0 13px;
   border:1px solid var(--panel-border);border-radius:999px;
-  background:var(--panel);color:var(--ink);
+  background:var(--panel-bg);color:var(--text-primary);
+  box-shadow:var(--panel-shadow);
   font-size:14px;
-  backdrop-filter:blur(10px);
 }
-.view-toggle:hover{background:var(--control-hover)}
+.view-toggle:hover{background:var(--item-bg)}
 .brightness-control{
+  --focus-ink:var(--text-primary);
   position:absolute;z-index:2;top:24px;left:24px;
   max-width:calc(100% - 48px);
   display:flex;flex-direction:column;justify-content:center;
   width:154px;min-width:0;
   padding:6px 12px 3px;
   border:1px solid var(--panel-border);border-radius:20px;
-  background:var(--panel);color:var(--ink);
+  background:var(--panel-bg);color:var(--text-primary);
+  box-shadow:var(--panel-shadow);
   font-size:14px;
-  backdrop-filter:blur(12px);
 }
 .brightness-control input{
   display:block;
   width:100%;min-width:0;height:30px;margin:0;
-  accent-color:var(--control-accent);
+  accent-color:var(--panel-border);
   cursor:pointer;
 }
 .brightness-control input:focus-visible{
@@ -197,6 +210,14 @@ main .placement-hint button,main .mobile-placement button{
   .brightness-control{top:calc(16px + env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));max-width:calc(100% - 32px)}
   .view-toggle{top:calc(16px + env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right))}
   main #decoration-panel{padding:10px 14px 8px}
+  main .workspace[data-placing=true] #decoration-panel{
+    --focus-ink:var(--selected-ink);
+    background:var(--panel);
+    border-color:var(--control-border);
+    color:var(--ink);
+    box-shadow:0 14px 32px #392b2229;
+    backdrop-filter:blur(10px);
+  }
 }
 
 .share-controls {
@@ -212,7 +233,7 @@ main .placement-hint button,main .mobile-placement button{
   font-size:14px;
 }
 .share-controls button,.share-controls input,.share-status {
-  border:1px solid var(--panel-border);
+  border:1px solid var(--control-border);
   background:var(--panel);
   color:inherit;
   border-radius:16px;

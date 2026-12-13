@@ -589,11 +589,14 @@ export function App(){
           </div>
           <div id={'panel-'+category} role="tabpanel" aria-labelledby={'tab-'+category} className="decoration-list">
             <div className="choices" key={category} ref={choices}>
-              {decorations.filter(d=>d.category===category).map(d=><button key={d.id}
-                className={'choice '+(type===d.id?'selected':'')} onClick={e=>select(d.id,e.currentTarget)} aria-pressed={type===d.id}>
-                <DecorationIcon item={d}/>
-                <span>{d.name}{d.detail&&<small>{d.detail}</small>}</span>
-              </button>)}
+              {decorations.filter(d=>d.category===category).map(d=>{
+                const selected=placing&&type===d.id;
+                return <button key={d.id} className={selected?'choice selected':'choice'}
+                  onClick={e=>select(d.id,e.currentTarget)} aria-pressed={selected}>
+                  <DecorationIcon item={d}/>
+                  <span>{d.name}{d.detail&&<small>{d.detail}</small>}</span>
+                </button>;
+              })}
             </div>
           </div>
         </div>

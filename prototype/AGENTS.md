@@ -20,7 +20,7 @@ Lighting controls: keep the 주변 밝기 slider at the top of the scene. It adj
 
 Room UI typography: use Jua for rounded Korean lettering, with slightly larger labels on tabs and scene controls.
 
-Room UI palette: use a slightly darker warm cream with dark brown text for readability. Use translucent surfaces on the decoration panel, placement bar, and scene controls on desktop and mobile. Blur the scene behind these surfaces to keep labels readable. Use light warm brown for the brightness slider and the fill of selected catalog tabs and cards. Show selection without a border and retain the keyboard focus outline.
+Room UI palette: use the catalog palette defined in `src/styles.css` on desktop and mobile. The catalog panel, brightness control, and UI visibility button share a forest green background, warm gold border, and cream text. Use warm gold for the brightness slider accent. The tab strip is darker green, active tabs and selected cards use lighter green, and card labels use cream with pale green details. Show selection without a border and retain the keyboard focus outline. Use translucent warm cream surfaces with dark brown text and backdrop blur for the placement bar and sharing controls.
 
 Mobile viewport: extend the 3D room to the viewport edges, keep interactive controls inside the device safe areas, and use a deep evening violet for the browser tint and page background.
 
