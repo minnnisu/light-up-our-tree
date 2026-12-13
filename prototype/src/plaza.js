@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPlazaTree, lathe, seededRandom } from './plazaTree.js';
-import { plazaWindow } from './plazaPlacement.js';
+import { centerpieceHeightScale, firHeight, plazaLayoutScale, plazaShop, plinthTop } from './plazaPlacement.js';
 
 export function buildPlaza(scene) {
   const random = seededRandom(581);
@@ -11,7 +11,8 @@ export function buildPlaza(scene) {
   const root = new T.Group();
   scene.add(root);
   const foregroundStructures = [];
-  const orbitLimit = 23;
+  const orbitLimit = 25;
+  const plazaRadius = 12.05 * plazaLayoutScale;
   scene.fog = new T.FogExp2('#343e67', .023);
 
   function material(color, options = {}) {
@@ -35,6 +36,10 @@ export function buildPlaza(scene) {
     object.position.set(x, y, z);
     parent.add(object);
     return object;
+  }
+
+  function outskirts(x, z) {
+    return group(x * plazaLayoutScale, 0, z * plazaLayoutScale);
   }
 
   function trackForeground(object, clearance, nearCamera = 0) {
@@ -208,7 +213,7 @@ export function buildPlaza(scene) {
 
   box(root, drift, 0, -.25, 0, 135, .4, 135, false);
   const grout = material('#a292a0');
-  cylinder(root, grout, 0, -.081, 0, 12.05, .1, false).receiveShadow = true;
+  cylinder(root, grout, 0, -.081, 0, plazaRadius, .1, false).receiveShadow = true;
 
   const matrix = new T.Object3D();
   function instances(geometry, mat, transforms, shadows = false) {
@@ -248,12 +253,12 @@ export function buildPlaza(scene) {
   }
 
   const stoneRows = Array.from({ length: 5 }, () => []);
-  for (let row = 0; row < 47; row++) {
-    for (let col = 0; col < 35; col++) {
-      const x = (col - 17 + (row % 2) * .5) * .73 + (random() - .5) * .10;
-      const z = -12.1 + row * .525 + (random() - .5) * .07;
+  for (let row = 0; row < 53; row++) {
+    for (let col = 0; col < 39; col++) {
+      const x = (col - 19 + (row % 2) * .5) * .73 + (random() - .5) * .10;
+      const z = (row - 26) * .525 + (random() - .5) * .07;
       const distance = Math.hypot(x, z);
-      if (distance < 2.95 || distance > 12.05) continue;
+      if (distance < 2.95 || distance > plazaRadius) continue;
       const color = new T.Color(palette[Math.floor(random() * palette.length)]);
       stoneRows[(row + col) % stoneRows.length].push({
         x, y: -.044 + random() * .010, z, rotation: (random() - .5) * .20,
@@ -263,6 +268,39 @@ export function buildPlaza(scene) {
   }
   stoneRows.forEach(row => instances(buildStoneGeometry(), stone, row));
 
+  function snowbank(radius, width, height, base, ripple) {
+    const length = 192;
+    const profile = 12;
+    const positions = [];
+    const indices = [];
+    for (let step = 0; step <= profile; step++) {
+      const across = step / profile;
+      const rise = Math.sin(Math.PI * across) ** 1.5;
+      for (let i = 0; i < length; i++) {
+        const angle = i * Math.PI * 2 / length;
+        const contour = .54 * Math.sin(7 * angle) + .31 * Math.cos(13 * angle + 1.1)
+          + .15 * Math.sin(22 * angle - .8);
+        const bankWidth = width * (1 + contour * .24);
+        const distance = radius + ripple * contour + (across - .5) * bankWidth;
+        const y = base + rise * height * (1 + contour * .40);
+        positions.push(Math.cos(angle) * distance, y, Math.sin(angle) * distance);
+      }
+    }
+    for (let step = 0; step < profile; step++) {
+      for (let i = 0; i < length; i++) {
+        const next = (i + 1) % length;
+        const row = step * length;
+        const outer = row + length;
+        indices.push(row + i, row + next, outer + i, row + next, outer + next, outer + i);
+      }
+    }
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
   const plinth = material('#a08b8f');
   const rim = material('#bca299');
   mesh(lathe([[0, .02], [3.05, .02], [3.15, .08], [3.15, .26], [3.05, .34], [0, .34]], 70),
@@ -271,14 +309,42 @@ export function buildPlaza(scene) {
     const a = i * Math.PI * 2 / 34;
     const block = box(root, i % 4 === 0 ? plinth : rim, Math.sin(a) * 3.03, .16, Math.cos(a) * 3.03, .55, .31, .36);
     block.rotation.y = a;
-    if (i % 3 !== 1) blob(root, snow, Math.sin(a) * 2.85, .35, Math.cos(a) * 2.85, .39 + random() * .20, .10, .32);
   }
+
+  mesh(snowbank(2.86, .47, .13, .318, .08), snow, root, 0, 0, 0);
 
   const tree = createPlazaTree();
   const boughs = mesh(tree.foliage, material('#ffffff', { vertexColors: true }), root, 0, 0, 0);
   const treeSnow = mesh(tree.snow, snow, root, 0, 0, 0);
   mesh(tree.trunk, wood, root, 0, 0, 0);
   const foliage = [boughs, treeSnow];
+
+  const uplightCount = 5;
+  const uplightRingRadius = 3.06;
+  const uplightAxis = new T.Vector3(0, 1, 0);
+  for (let i = 0; i < uplightCount; i++) {
+    const angle = i * 2 * Math.PI / uplightCount;
+    const x = Math.sin(angle);
+    const z = Math.cos(angle);
+    const fixture = group(x * uplightRingRadius, .34, z * uplightRingRadius);
+    cylinder(fixture, dark, 0, .044, 0, .17, .088, false);
+
+    const head = group(0, .19, 0, fixture);
+    const target = new T.Object3D();
+    target.position.set(x * 1.40, plinthTop + (3.25 - plinthTop) * centerpieceHeightScale, z * 1.40);
+    root.add(target);
+    const direction = target.position.clone().sub(fixture.position).sub(head.position).normalize();
+    head.quaternion.setFromUnitVectors(uplightAxis, direction);
+    cylinder(head, dark, 0, 0, 0, .136, .23, false);
+    cylinder(head, gold, 0, .108, 0, .140, .040, false);
+    cylinder(head, amber, 0, .134, 0, .106, .016, false);
+
+    // Wide, feathered pools illuminate the lower branches on every side.
+    const light = new T.SpotLight('#ffd3a0', 27, 7, Math.PI / 7, .78);
+    light.position.copy(fixture.position).add(head.position).addScaledVector(direction, .146);
+    light.target = target;
+    root.add(light);
+  }
 
   function gift(parent, x, y, z, size, mat, ribbon, angle) {
     const parcel = group(x, y, z, parent);
@@ -295,7 +361,7 @@ export function buildPlaza(scene) {
   gift(root, -2.31, .35, 1.21, .72, red, gold, .13);
   gift(root, -1.91, .35, 1.77, .53, pine, gold, -.14);
   gift(root, 2.27, .35, 1.42, .81, red, gold, -.15);
-  gift(root, 7.20, .02, -3.77, .56, red, gold, .21);
+  gift(root, plazaShop.x + .44, .02, plazaShop.z + 1.58, .56, red, gold, .21);
 
   function warmLight(x, y, z, intensity, distance) {
     const light = new T.PointLight('#ff9e54', intensity, distance, 2);
@@ -325,7 +391,7 @@ export function buildPlaza(scene) {
   }
 
   function lamp(x, z) {
-    const pole = group(x, 0, z);
+    const pole = outskirts(x, z);
     mesh(lathe([[0,0],[.33,0],[.35,.08],[.26,.7],[.33,.75],[.33,.88],[.16,.95],
       [.11,2.72],[.19,2.82],[.20,2.98],[0,3.0]], 12), dark, pole, 0, 0, 0);
     blob(pole, snow, 0, .05, 0, .63, .21, .48);
@@ -352,8 +418,91 @@ export function buildPlaza(scene) {
     box(parent, cream, x, y - height * .53, z + .11, width + .19, .085, .22);
   }
 
+  function roofSnow(width, depth, surfaceHeight, phase, thickness) {
+    const sides = 96;
+    const layers = [
+      [.14, .97], [.31, 1], [.51, 1], [.68, .99], [.82, .93], [.90, .80],
+      [.95, .60], [.98, .38], [1, .12], [1, -.19], [.98, -.42], [.93, -.55], [.85, -.59],
+    ];
+    const positions = [0, surfaceHeight(0) + thickness, 0];
+    const faces = [];
+
+    for (const [radius, lift] of layers) {
+      for (let i = 0; i < sides; i++) {
+        const angle = i * Math.PI * 2 / sides;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const ripple = .012 * Math.sin(5 * angle + phase) + .008 * Math.cos(9 * angle - phase);
+        const edge = radius ** 4;
+        const outline = radius * (1 + ripple * edge);
+        const x = Math.sign(cos) * Math.abs(cos) ** .19 * width * .5 * outline;
+        const z = Math.sign(sin) * Math.abs(sin) ** .19 * depth * .5 * outline;
+        const drift = 1 + .17 * Math.sin(x * 2.1 + z * 1.7 + phase) + .10 * Math.cos(z * 3.2 - x * .8);
+        const overhang = edge * (.024 + .032 * Math.sin(x * 3.6 + phase) ** 2);
+        positions.push(x, surfaceHeight(x) + thickness * lift * drift - overhang, z);
+      }
+    }
+
+    for (let i = 0; i < sides; i++) faces.push(0, 1 + (i + 1) % sides, i + 1);
+    for (let layer = 0; layer < layers.length - 1; layer++) {
+      const first = 1 + layer * sides;
+      const outer = first + sides;
+      for (let i = 0; i < sides; i++) {
+        const next = (i + 1) % sides;
+        faces.push(first + i, first + next, outer + i, first + next, outer + next, outer + i);
+      }
+    }
+
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(faces);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+
+  const wreathBase = new T.TorusGeometry(.215, .047, 8, 44);
+  const wreathGreens = ['#254b39', '#3c6946', '#507851'].map(color => material(color));
+  const wreathBerries = material('#b43642', { roughness: .48 });
+  const wreathRibbon = material('#ce4c4b');
+  const wreathLeaves = wreathGreens.map(() => []);
+  for (let i = 0; i < 20; i++) {
+    const angle = i * Math.PI * 2 / 20;
+    for (let leaf = 0; leaf < 3; leaf++) {
+      const bend = leaf - 1;
+      const radius = .216 + bend * .031;
+      const geometry = sphere.clone()
+        .scale(.086 - Math.abs(bend) * .011, .023, .031)
+        .rotateZ(angle + 1.16 - bend * .62)
+        .translate(Math.cos(angle) * radius, Math.sin(angle) * radius, .019 + (1 - Math.abs(bend)) * .021);
+      wreathLeaves[(i + leaf) % wreathGreens.length].push(geometry);
+    }
+  }
+  const wreathSprigs = wreathLeaves.map(leaves => {
+    const geometry = mergeGeometries(leaves);
+    leaves.forEach(leaf => leaf.dispose());
+    return geometry;
+  });
+
+  function hangWreath(entrance) {
+    const wreath = group(0, 1.67, 1.744, entrance);
+    mesh(wreathBase, pine, wreath, 0, 0, 0);
+    wreathSprigs.forEach((sprigs, i) => mesh(sprigs, wreathGreens[i], wreath, 0, 0, 0));
+    for (const angle of [.18, 2.29, 3.77, 5.18]) {
+      const x = Math.cos(angle) * .222;
+      const y = Math.sin(angle) * .222;
+      blob(wreath, wreathBerries, x - .021, y, .062, .025, .025, .024);
+      blob(wreath, wreathBerries, x + .022, y + .012, .069, .021, .021, .021);
+      blob(wreath, wreathBerries, x + .004, y - .031, .073, .022, .022, .023);
+    }
+    for (const side of [-1, 1]) {
+      blob(wreath, wreathRibbon, side * .070, .225, .083, .087, .041, .028).rotation.z = side * .27;
+      box(wreath, wreathRibbon, side * .050, .149, .077, .043, .125, .014).rotation.z = side * .31;
+    }
+    blob(wreath, red, 0, .222, .106, .035, .036, .026);
+  }
+
   function buildCabin(x, z, angle, scale = 1) {
-    const cabin = group(x, 0, z);
+    const cabin = outskirts(x, z);
     cabin.rotation.y = angle;
     cabin.scale.setScalar(scale);
     const roof = material('#684250');
@@ -371,36 +520,31 @@ export function buildPlaza(scene) {
       eave.rotation.z = -sign * .65;
       box(eave, fascia, 0, -.09, 0, 3.06, .25, 3.50);
       box(eave, roof, 0, .045, 0, 3.11, .23, 3.58);
-      box(eave, snow, 0, .21, -.015, 3.13, .26, 3.62);
-      for (let i = 0; i < 7; i++) {
-        blob(eave, snow, -1.37 + i * .45, .21, 1.77, .29, .14 + random() * .09, .18);
-      }
       for (let i = 0; i < 5; i++) {
         blob(eave, amber, -1.30 + i * .63, -.21, 1.76, .061, .085, .061, false);
       }
     }
+    // Cap both roof slopes with one drift, softly rounding over the ridge.
+    const roofSurface = x => 4.966 - Math.hypot(x, .065) * Math.tan(.65);
+    mesh(roofSnow(5.12, 3.75, roofSurface, angle + .55, .19), snow, cabin, .35, 0, 0);
     for (const x of [-2.13, 2.16]) box(cabin, wood, x, 1.55, 1.49, .17, 2.65, .18);
     windows(cabin, -1.41, 1.43, 1.52, .68, .90);
     windows(cabin, 1.67, 1.52, 1.52, .62, .92);
     windows(cabin, .40, 3.65, 1.51, .68, .75);
-    box(cabin, wood, .41, 1.25, 1.54, 1.15, 2.05, .14);
-    box(cabin, red, .40, 1.25, 1.64, .93, 1.89, .13);
-    box(cabin, cedar, .4, 2.21, 1.70, 1.30, .17, .45);
-    blob(cabin, snow, .41, 2.32, 1.82, .72, .12, .26);
-    blob(cabin, gold, .69, 1.11, 1.725, .058, .062, .045);
-    for (let i = 0; i < 10; i++) {
-      const a = i * Math.PI / 5;
-      blob(cabin, pine, .4 + Math.cos(a) * .208, 1.67 + Math.sin(a) * .208, 1.73, .09, .09, .06);
-    }
-    blob(cabin, red, .40, 1.88, 1.78, .12, .073, .038);
-    box(cabin, plinth, .40, .19, 1.67, 1.52, .15, .79);
-    box(cabin, rim, .40, .075, 1.95, 1.70, .14, .55);
+    const entrance = group(0, 0, 0, cabin);
+    box(entrance, wood, 0, 1.25, 1.54, 1.15, 2.05, .14);
+    box(entrance, red, 0, 1.25, 1.64, .93, 1.89, .13);
+    box(entrance, cedar, 0, 2.21, 1.70, 1.30, .17, .45);
+    blob(entrance, snow, 0, 2.32, 1.82, .72, .12, .26);
+    blob(entrance, gold, .29, 1.11, 1.725, .058, .062, .045);
+    hangWreath(entrance);
+    box(entrance, plinth, 0, .19, 1.67, 1.52, .15, .79);
+    box(entrance, rim, 0, .075, 1.95, 1.70, .14, .55);
     for (let i = 0; i < 5; i++) {
       box(cabin, i % 2 ? plinth : chimneyStone, -1.20, 3.88 + i * .23, -.17, .55, .24, .59);
     }
     box(cabin, plinth, -1.20, 5.01, -.17, .72, .19, .72);
-    blob(cabin, snow, -1.20, 5.17, -.17, .42, .16, .39);
-    lantern(cabin, -.51, 1.50, 1.71, .36);
+    mesh(roofSnow(.79, .80, () => 0, .9, .16), snow, cabin, -1.20, 5.13, -.17);
     const rearWindow = group(0, 0, 0, cabin);
     rearWindow.rotation.y = Math.PI;
     windows(rearWindow, -.96, 1.51, 1.48, .68, .86);
@@ -413,8 +557,7 @@ export function buildPlaza(scene) {
   buildCabin(7.9, 8.65, -2.63, .78);
 
   function buildShop() {
-    const x = (plazaWindow.left + plazaWindow.right) / 2;
-    const shop = group(x, 0, -5.35);
+    const shop = group(plazaShop.x, 0, plazaShop.z);
     box(shop, wood, 0, 1.46, -.04, 3.37, 2.91, 2.54);
     box(shop, cedar, 0, .55, 1.18, 3.48, 1.08, .38);
     for (let i = 0; i < 12; i++) box(shop, i % 3 ? wood : cedar, -1.53 + i * .278, .50, 1.38, .26, .83, .10);
@@ -431,10 +574,9 @@ export function buildPlaza(scene) {
     }
     for (const sign of [-1, 1]) box(shop, wood, sign * 1.48, 1.86, 1.42, .19, 1.65, .17);
     box(shop, cedar, 0, 2.88, 0, 3.66, .35, 2.85);
-    box(shop, snow, 0, 3.12, .02, 3.71, .28, 2.89);
+    mesh(roofSnow(3.77, 2.97, () => 0, 2.1, .21), snow, shop, 0, 3.055, .015);
     for (let i = 0; i < 8; i++) {
       const x = (i - 3.5) * .444;
-      blob(shop, snow, x, 3.06, 1.42, .30, .17, .21);
       const cloth = i % 2 === 0 ? red : cream;
       const stripe = box(shop, cloth, x, 2.61, 1.71, .445, .11, 1.08);
       stripe.rotation.x = .27;
@@ -451,12 +593,12 @@ export function buildPlaza(scene) {
     rear.rotation.y = Math.PI;
     windows(rear, -.69, 1.77, 1.35, .72, .66);
     windows(rear, .69, 1.77, 1.35, .72, .66);
-    warmLight(x - .45, 1.65, -3.08, 6, 5);
+    warmLight(plazaShop.x - .45, 1.65, plazaShop.z + 2.27, 6, 5);
     trackForeground(shop, 2.04, 3.5);
   }
   buildShop();
 
-  const bench = group(-6.74, 0, -3.73);
+  const bench = outskirts(-6.74, -3.73);
   bench.rotation.y = .12;
   for (const x of [-.89, .89]) {
     box(bench, wood, x, .25, -.35, .16, .50, .16).rotation.x = .16;
@@ -467,11 +609,11 @@ export function buildPlaza(scene) {
   for (let i = 0; i < 2; i++) box(bench, cedar, 0, .84 + i * .26, -.40, 2.26, .22, .15).rotation.x = -.13;
   blob(bench, snow, -.32, .62, -.09, .79, .13, .36);
   blob(bench, snow, .68, 1.19, -.39, .43, .09, .14);
-  lantern(root, -4.58, .02, -3.55, .61, true);
+  lantern(root, -4.58 * plazaLayoutScale, .02, -3.55 * plazaLayoutScale, .61, true);
 
   const carrot = material('#e7863f');
   function buildSnowman(x, z, angle, scale = 1) {
-    const snowman = group(x, 0, z);
+    const snowman = outskirts(x, z);
     snowman.rotation.y = angle;
     snowman.scale.setScalar(scale);
     blob(snowman, snow, 0, .47, 0, .64, .55, .56);
@@ -493,7 +635,7 @@ export function buildPlaza(scene) {
   buildSnowman(-6.25, 10.5, 2.45, .91);
 
   function buildIgloo() {
-    const igloo = group(-9.7, 0, 7.1);
+    const igloo = outskirts(-9.7, 7.1);
     igloo.rotation.y = 2.20;
     const ice = ['#d5dff4', '#bacde6', '#e1e6f6'].map(color => material(color));
     const domeRadius = 1.88;
@@ -548,9 +690,9 @@ export function buildPlaza(scene) {
   for (let i = 0; i < 36; i++) {
     const x = (i - 17.5) * .78;
     if (Math.abs(x) < 3.88) continue;
-    fenceTransforms.push({ x, y: .47, z: -5.58, scale: [.24, 1.03, .28] });
-    if (i < 35) fenceTransforms.push({ x: x + .38, y: .40, z: -5.68, scale: [.79, .17, .15] });
-    snowCaps.push({ x, y: 1.0, z: -5.58, scale: [.15, .105, .17] });
+    fenceTransforms.push({ x, y: .47, z: -5.58 * plazaLayoutScale, scale: [.24, 1.03, .28] });
+    if (i < 35) fenceTransforms.push({ x: x + .38, y: .40, z: -5.68 * plazaLayoutScale, scale: [.79, .17, .15] });
+    snowCaps.push({ x, y: 1.0, z: -5.58 * plazaLayoutScale, scale: [.15, .105, .17] });
   }
   instances(cube, cedar, fenceTransforms, true);
   instances(sphere, snow, snowCaps, true);
@@ -561,11 +703,11 @@ export function buildPlaza(scene) {
   const forestFoliage = material('#ffffff', { vertexColors: true });
   const forestSnow = material('#d8e1f5');
   function woodlandTree(x, z, tall, near = false) {
-    const scale = tall / 7.58;
+    const scale = tall / firHeight;
     const rotation = random() * Math.PI * 2;
     const tint = new T.Color(random() > .55 ? '#adc4c5' : '#9bb4ba');
     if (near) {
-      const treeGroup = group(x, 0, z);
+      const treeGroup = outskirts(x, z);
       treeGroup.rotation.y = rotation;
       treeGroup.scale.setScalar(scale);
       mesh(firNear.trunk, wood, treeGroup, 0, -.16, 0, false);
@@ -595,20 +737,9 @@ export function buildPlaza(scene) {
   instances(firFar.foliage, forestFoliage, woodland.foliage);
   instances(firFar.snow, forestSnow, woodland.snow);
 
-  const roadsideSnow = [];
-  for (let i = 0; i < 112; i++) {
-    const angle = (i + random()) / 112 * Math.PI * 2;
-    const distance = 12.05 + random() * 1.5;
-    roadsideSnow.push({
-      x: Math.cos(angle) * distance, y: .019, z: Math.sin(angle) * distance,
-      scale: [.25 + random() * .75, .10 + random() * .24, .25 + random() * .72],
-    });
-  }
-  for (let i = 0; i < 20; i++) roadsideSnow.push({
-    x: (random() - .5) * 20, y: .02, z: -4.2 - random() * 3,
-    scale: [.25 + random() * .68, .08 + random() * .15, .23 + random() * .45],
-  });
-  instances(sphere, snow, roadsideSnow);
+  const roadsideSnow = mesh(snowbank(plazaRadius + .31, 1.9, .22, -.058, .40),
+    snow, root, 0, 0, 0, false);
+  roadsideSnow.receiveShadow = true;
 
   const flakes = new Float32Array(225 * 3);
   const flakeOrigin = new Float32Array(flakes.length);

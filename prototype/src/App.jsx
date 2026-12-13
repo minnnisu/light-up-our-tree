@@ -39,11 +39,11 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     const mobileLayout = window.matchMedia('(max-width: 800px)');
     function resetCamera() {
       if (mobileLayout.matches) {
-        c.position.set(.25, 5.25, 19.1);
-        ctrl.target.set(0, 3.55, 0);
+        c.position.set(.275, 6.82, 21.01);
+        ctrl.target.set(0, 4.95, 0);
       } else {
-        c.position.set(0, 4.10, 18.85);
-        ctrl.target.set(0, 2.42, 0);
+        c.position.set(0, 6.315, 21.489);
+        ctrl.target.set(0, 4.4, 0);
       }
       ctrl.update();
     }
