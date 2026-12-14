@@ -423,7 +423,7 @@ export function App(){
   const viewToggle=useRef();
   const lastChoice=useRef(null);
   const [category,setCategory]=useState('tree');
-  const [selections,setSelections]=useState({tree:'ball-gold',lights:'led',window:'snowflake',gifts:'gift-round'});
+  const [selections,setSelections]=useState({tree:'ball-gold',lights:'led',gifts:'gift-round'});
   const [placing,setPlacing]=useState(false);
   const [viewing,setViewing]=useState(false);
   const [selectedOrnament,setSelectedOrnament]=useState(false);
