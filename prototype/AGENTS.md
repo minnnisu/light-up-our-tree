@@ -28,11 +28,11 @@ Room view: provide a UI 숨기기 button that hides the decoration and brightnes
 
 Graphics art direction: use the December 13 outdoor village concept image. Center a broad snow-covered fir on a circular stone plinth. Frame the timber house, bench, shop and lanterns across a stone square under a deep blue winter night sky with small stars and no clouds. Use soft silhouettes, matte surfaces and warm pools of light.
 
-Tree art direction: use overlapping rows of rounded boughs with snow and a visible, broad trunk. The tree starts with one lit LED strand as scenery in every room. Older saved LED records do not produce extra strands. Small parcels around the plinth are scenery. Display saved tree items against the visible bough or snow surface, keep window decorations on the shop glazing, and keep floor ornaments on the accessible paving. Preserve stored coordinates and public room behavior.
+Tree art direction: use overlapping rows of rounded boughs with snow and a visible, broad trunk. Each room starts with small warm-white bulbs scattered at irregular intervals across all sides of the tree canopy. Keep them close to the foliage with no visible connecting cable. Older saved LED records do not add lights. Small parcels around the plinth are scenery. Display saved tree items against the visible bough or snow surface, keep window decorations on the shop glazing, and keep floor ornaments on the accessible paving. Preserve stored coordinates and public room behavior.
 
-Render tree ornaments and the topper at 120% of their model size in the preview and placed scene. Render the built-in LED bulbs and cable thickness at 120% of their model size. Use white LED bulbs with a model radius of 0.0468 and an emissive intensity of 1.75 when lit.
-Each LED string spirals five times from the lower branches to near the tip, following the local foliage closely around the tree.
+Render tree ornaments and the topper at 120% of their model size by default. Use larger catalog-defined sizes for the Snow Pearl, Glitter Gold, and Champagne Ribbon ornaments in both preview and placement.
+Vary each tree ornament's size by up to 18% around its catalog size using its saved anchor so the preview, shared clients, and reloads agree.
 
-Give ball ornaments a glossy finish with defined highlights in the 3D scene and on their catalog icons. Keep their colors visible against the dark tree at the default brightness.
+Use champagne gold and silver as the tree ornament palette. Give the ornaments reflective finishes, with fine glitter on the gold and silver glitter balls. Keep their colors visible against the dark tree at the default brightness.
 
 Allow unrestricted horizontal orbit around the tree. Continue paving, softly rounded mountain silhouettes and tapered firs with sparse snow around all sides of the plaza. Keep the front cottage and shop, with an igloo, a second cottage and a snowman visible from the side or rear. Fade nearby scenery when it blocks the decorating view.

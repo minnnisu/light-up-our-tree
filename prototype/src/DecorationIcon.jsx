@@ -62,6 +62,12 @@ export function DecorationIcon({item}) {
       <circle cx="32" cy="35" r="21" fill="currentColor"/>
       <ellipse cx="25" cy="27" rx="7" ry="9" fill="#fff" opacity=".43"/>
       <path d="M24 19q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7Z" fill="#fff" opacity=".82"/>
+      {item.glitter && <g fill="#fff7e4">
+        <circle cx="36" cy="20" r="1"/><circle cx="42" cy="27" r="1.5"/>
+        <circle cx="32" cy="34" r="1"/><circle cx="45" cy="38" r="1"/>
+        <circle cx="19" cy="38" r="1.4"/><circle cx="36" cy="44" r="1.6"/>
+        <circle cx="25" cy="48" r="1"/>
+      </g>}
       <path d="M20 49q20 9 29-14" fill="none" stroke="#584e3e" opacity=".16" strokeWidth="4"/>
     </g> :
     id==='tree-candy-cane' ? <g fill="none" strokeLinecap="round">
@@ -77,8 +83,8 @@ export function DecorationIcon({item}) {
     </g> :
     id==='tree-ribbon' ? <g fill="currentColor">
       <path d="M24 28h16l9 25-10-4-4 7-3-21-3 21-4-7-10 4Z"/>
-      <path d="M31 25C12 5 4 18 8 29c3 9 16 7 23 2m2-6C52 5 60 18 56 29c-3 9-16 7-23 2" stroke="#782739" strokeWidth="2"/>
-      <rect x="26" y="22" width="12" height="13" rx="4" stroke="#cb5366" strokeWidth="2"/>
+      <path d="M31 25C12 5 4 18 8 29c3 9 16 7 23 2m2-6C52 5 60 18 56 29c-3 9-16 7-23 2" stroke="#a57b36" strokeWidth="2"/>
+      <rect x="26" y="22" width="12" height="13" rx="4" stroke="#f8dea0" strokeWidth="2"/>
     </g> :
     id==='tree-gingerbread' ? <g>
       <path d="M26 24C16 7 48 7 38 24c25-2 22 15 3 10 0 8 14 18 3 21-5 2-10-6-12-10-2 4-7 12-12 10-11-3 3-13 3-21-19 5-22-12 3-10Z" fill="currentColor"/>

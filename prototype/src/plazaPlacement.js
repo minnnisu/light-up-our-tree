@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, MathUtils, Raycaster, Vector3 } from 'three';
+import { MathUtils, Raycaster, Vector3 } from 'three';
 import {
   floorBounds, floorY, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
 } from './placement.js';
@@ -54,7 +54,7 @@ function plazaTreeHeight(stored) {
   return MathUtils.lerp(plazaCanopy.bottom + .01, plazaCanopy.top - .07, fraction);
 }
 
-export function canopyOuterRadius(foliage) {
+function canopyOuterRadius(foliage) {
   const ray = new Raycaster();
   const outward = new Vector3();
   const hits = [];
@@ -70,27 +70,30 @@ export function canopyOuterRadius(foliage) {
   };
 }
 
-export function ledWrapCurve(radiusAt, scale) {
-  const turns = 5;
-  const segments = turns * 64;
-  const samples = Array.from({ length: segments + 1 }, (_, i) => {
-    const progress = i / segments;
-    const angle = -Math.PI / 2 + progress * Math.PI * 2 * turns;
-    const height = MathUtils.lerp(plazaCanopy.bottom + .4, plazaCanopy.top - .6, progress);
-    return { angle, height, radius: radiusAt(height, angle) };
-  });
-  const points = samples.map(({ angle, height, radius }, i) => {
-    const before = samples[i - 1]?.radius;
-    const after = samples[i + 1]?.radius;
-    const surface = radius ?? before ?? after ?? 0;
-    // Let the cable bridge small dips between branch tips while following the crown.
-    const bridged = ((before ?? surface) + (after ?? surface)) / 2;
-    const distance = Math.max(surface, bridged) + .065;
-    return new Vector3(Math.cos(angle) * distance, height, Math.sin(angle) * distance).divideScalar(scale);
-  });
-  const curve = new CatmullRomCurve3(points);
-  curve.arcLengthDivisions = segments * 2;
-  return curve;
+export function treeLightPositions(foliage) {
+  const radiusAt = canopyOuterRadius(foliage);
+  const positions = [];
+  const bulbCount = 650;
+  const minSpacingSquared = .14 ** 2;
+  let seed = 2026;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  }
+
+  // The lower crown has more surface area. Sample it more densely without
+  // aligning bulbs in rows, and keep the same layout across reloads.
+  for (let attempt = 0; attempt < bulbCount * 4 && positions.length < bulbCount; attempt++) {
+    const angle = random() * Math.PI * 2;
+    const height = MathUtils.lerp(plazaCanopy.top - .22, plazaCanopy.bottom + .26, Math.sqrt(random()));
+    const radius = radiusAt(height, angle);
+    if (radius === undefined) continue;
+
+    const distance = radius + .025;
+    const point = new Vector3(Math.cos(angle) * distance, height, Math.sin(angle) * distance);
+    if (positions.every(other => point.distanceToSquared(other) >= minSpacingSquared)) positions.push(point);
+  }
+  return positions;
 }
 
 function mapWindow(point, from, to) {

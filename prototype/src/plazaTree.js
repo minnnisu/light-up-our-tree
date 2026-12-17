@@ -21,7 +21,7 @@ function mergeParts(parts) {
   return mesh;
 }
 
-export function createPlazaTree({ detail = 'centerpiece', snowPatches = 22 } = {}) {
+export function createPlazaTree({ detail = 'centerpiece', snowPatches = 34 } = {}) {
   const base = .99;
   const scale = (firHeight - base) / (treeTip - treeBase);
   const heightScale = detail === 'centerpiece' ? centerpieceHeightScale : 1;
