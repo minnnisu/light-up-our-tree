@@ -1,3 +1,5 @@
+import { WISH_KIND } from './wish.js';
+
 export const categories = [
   { id: 'tree', name: '트리' }, { id: 'gifts', name: '선물' },
 ];
@@ -10,6 +12,7 @@ export const decorations = [
   { id: 'ball-silver', category: 'tree', name: '실버 글라스', detail: '볼 오너먼트', target: 'tree', color: '#bfc9c6' },
   { id: 'ball-red', category: 'tree', name: '글리터 골드', detail: '볼 오너먼트', target: 'tree', color: '#d4a34e', glitter: true, sceneScale: 1.62 },
   { id: 'ball-green', category: 'tree', name: '글리터 실버', detail: '볼 오너먼트', target: 'tree', color: '#c7cdd4', glitter: true },
+  { id: WISH_KIND, category: 'tree', name: '소원 오너먼트', target: 'tree', color: '#fffdf6', hangs: true, treeClearance: .22 },
   { id: 'tree-candy-cane', category: 'tree', name: '캔디 케인', target: 'tree', color: '#c6a064', hangs: true, treeClearance: .15 },
   { id: 'tree-bell', category: 'tree', name: '금빛 종', target: 'tree', color: '#dfb657', hangs: true, treeClearance: .15 },
   { id: 'tree-ribbon', category: 'tree', name: '샴페인 리본', target: 'tree', color: '#d8b56c', hangs: true, treeClearance: .15, sceneScale: 1.50 },

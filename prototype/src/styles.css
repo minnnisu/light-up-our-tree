@@ -257,3 +257,48 @@ main .placement-hint button,main .mobile-placement button{
     right:max(16px,env(safe-area-inset-right));
   }
 }
+
+.wish-dialog {
+  width: min(390px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px;
+  border: 1px solid var(--panel-border);
+  border-radius: 20px;
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  box-shadow: var(--panel-shadow);
+  overflow: auto;
+}
+.wish-dialog::backdrop { background: #080c17a6; }
+.wish-dialog form { display: grid; gap: 8px; }
+.wish-dialog h2 { margin: 0; font-size: 22px; text-align: center; }
+.wish-face {
+  width: min(148px, 30dvh);
+  aspect-ratio: 1;
+  margin: 6px auto;
+  border-radius: 50%;
+  box-shadow: 0 0 18px #fff2c94d;
+}
+.wish-dialog textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  resize: vertical;
+  background: #fffdf6;
+  color: #39251d;
+  font: inherit;
+  font-size: 16px;
+}
+.wish-length { display: flex; justify-content: space-between; color: var(--text-secondary); font-size: 13px; }
+.wish-length span:last-child { margin-inline-start: auto; }
+.wish-dialog fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.wish-dialog legend { margin-bottom: 5px; }
+.wish-patterns, .wish-actions { display: flex; gap: 8px; }
+.wish-patterns label { display: flex; align-items: center; justify-content: center; gap: 5px; flex: 1; padding: 7px 5px; border-radius: 8px; background: var(--item-bg); }
+.wish-patterns label:has(input:checked) { background: var(--item-active-bg); }
+.wish-patterns input { margin: 0; accent-color: #d9ba7d; }
+.wish-actions { justify-content: flex-end; margin-top: 4px; }
+.wish-actions button { min-height: 38px; padding: 6px 14px; border-radius: 8px; background: var(--item-bg); color: var(--text-primary); border: 1px solid transparent; }
+.wish-actions button[type="submit"] { background: #e7cb8b; color: #302419; }
+.wish-actions button:disabled { opacity: .5; cursor: default; }

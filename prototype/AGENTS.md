@@ -33,6 +33,8 @@ Tree art direction: use overlapping rows of rounded boughs with snow and a visib
 Render tree ornaments and the topper at 120% of their model size by default. Use larger catalog-defined sizes for the Snow Pearl, Glitter Gold, and Champagne Ribbon ornaments in both preview and placement.
 Vary each tree ornament's size by up to 18% around its catalog size using its saved anchor so the preview, shared clients, and reloads agree.
 
+Keep the wish ornament's white disc at its current model radius of 0.25. Improve lettering legibility within the existing disc dimensions. The printed 3D face should respond to the plaza lighting.
+
 Use champagne gold and silver as the tree ornament palette. Give the ornaments reflective finishes, with fine glitter on the gold and silver glitter balls. Keep their colors visible against the dark tree at the default brightness.
 
 Allow unrestricted horizontal orbit around the tree. Continue paving, softly rounded mountain silhouettes and tapered firs with sparse snow around all sides of the plaza. Keep the front cottage and shop, with an igloo, a second cottage and a snowman visible from the side or rear. Fade nearby scenery when it blocks the decorating view.

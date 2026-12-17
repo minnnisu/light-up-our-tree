@@ -1,4 +1,5 @@
 import React from 'react';
+import { WISH_KIND } from './wish.js';
 function OrnamentPattern({ clipId, pattern, accent, x, y, w, h }) {
   return (
       <g clipPath={`url(#${clipId})`} fill={accent}>
@@ -69,6 +70,12 @@ export function DecorationIcon({item}) {
         <circle cx="25" cy="48" r="1"/>
       </g>}
       <path d="M20 49q20 9 29-14" fill="none" stroke="#584e3e" opacity=".16" strokeWidth="4"/>
+    </g> :
+    id===WISH_KIND ? <g>
+      <path d="M32 6v9" stroke="#b89654" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="32" cy="35" r="21" fill="currentColor"/>
+      <circle cx="32" cy="35" r="17" fill="none" stroke="#ad8843" strokeWidth="2" strokeDasharray="2 4"/>
+      <path d="M25 31h14m-14 5h11m-11 5h14" stroke="#50362a" strokeWidth="2" strokeLinecap="round"/>
     </g> :
     id==='tree-candy-cane' ? <g fill="none" strokeLinecap="round">
       <path d="M22 53V23a12 12 0 0 1 24 0v5" stroke="#f0e9da" strokeWidth="10"/>

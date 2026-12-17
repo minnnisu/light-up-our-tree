@@ -12,6 +12,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {categories, decorations, decorationById, createDecoration, createTreeLights, disposeDecoration} from './decorations';
 import {DecorationIcon} from './DecorationIcon';
 import { buildPlaza } from './plaza';
+import { WISH_KIND } from './wish.js';
+import { WishDialog } from './WishDialog.jsx';
 
 const DEFAULT_BRIGHTNESS = 30;
 const REFERENCE_BRIGHTNESS = 70;
@@ -162,6 +164,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     const ray = new T.Raycaster();
     const pointer = new T.Vector2();
     let preview = null;
+    let selectedWish;
     let selected = null;
     let down = null;
     let picked = null;
@@ -231,8 +234,8 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       if (ornament) sharedOrnaments.set(ornament.id, ornament);
       sharedSceneDirty = true;
     }
-    function createSceneDecoration(kind, stored) {
-      const group = createDecoration(kind);
+    function createSceneDecoration(kind, stored, wish) {
+      const group = createDecoration(kind, true, wish);
       group.userData.placedScale = decorationScale(kind, stored);
       group.scale.setScalar(group.userData.placedScale);
       if (['tree', 'topper'].includes(decorationById[kind].target)) {
@@ -244,10 +247,10 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       }
       return group;
     }
-    function addDecoration(kind, stored, animate, previewPoint) {
+    function addDecoration(kind, stored, animate, previewPoint, wish) {
       const item = decorationById[kind];
       const point = previewPoint ?? plazaPosition(item, stored, treeSurfaceAt);
-      const group = createSceneDecoration(kind, stored);
+      const group = createSceneDecoration(kind, stored, wish);
       group.userData.target = item.target;
       if (item.hangs) group.rotation.y = Math.atan2(point.x, point.z);
       if (kind === 'topper' && topper) removeGroup(topper);
@@ -266,10 +269,10 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         removeGroup(group);
         sharedGroups.delete(id);
       }
-      for (const { id, kind, x, y, z } of sharedOrnaments.values()) {
+      for (const { id, kind, x, y, z, wish } of sharedOrnaments.values()) {
         // Older rooms may still contain placed LEDs. The tree already has built-in bulbs.
         if (kind === 'led' || sharedGroups.has(id)) continue;
-        const group = addDecoration(kind, new T.Vector3(x, y, z), !sharedSnapshot);
+        const group = addDecoration(kind, new T.Vector3(x, y, z), !sharedSnapshot, undefined, wish);
         group.userData.sharedId = id;
         sharedGroups.set(id, group);
       }
@@ -331,7 +334,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     }
     function createPreview(id) {
       clearPreview();
-      preview = createSceneDecoration(id);
+      preview = createSceneDecoration(id, undefined, selectedWish);
       preview.traverse(object => {
         if (!object.material) return;
         object.material.transparent = true;
@@ -341,10 +344,11 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       preview.visible = false;
       s.add(preview);
     }
-    function choose(id) {
+    function choose(id, wish) {
       frameWindow(id !== null && decorationById[id].target === 'window');
       clearPicked();
       selected = id;
+      selectedWish = wish;
       clearPreview();
       r.domElement.style.cursor = id === null ? 'grab' : 'crosshair';
       if (id === null) return;
@@ -375,12 +379,12 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       if (!placement) return;
       if (sharedConnection) {
         const { x, y, z } = placement.stored;
-        if (!sharedConnection.current?.submit({ type: 'add', kind: selected, x, y, z })) return;
+        if (!sharedConnection.current?.submit({ type: 'add', kind: selected, x, y, z, wish: selectedWish })) return;
         choose(null);
         onCancel();
         return;
       }
-      addDecoration(selected, placement.stored, true, placement.point);
+      addDecoration(selected, placement.stored, true, placement.point, selectedWish);
       choose(null);
       onPlaced();
     }
@@ -478,6 +482,7 @@ export function App(){
   const [category,setCategory]=useState('tree');
   const [selections,setSelections]=useState({tree:'ball-gold',gifts:'gift-round'});
   const [placing,setPlacing]=useState(false);
+  const [editingWish,setEditingWish]=useState(false);
   const [viewing,setViewing]=useState(false);
   const [selectedOrnament,setSelectedOrnament]=useState(false);
   const [brightness,setBrightness]=useState(DEFAULT_BRIGHTNESS);
@@ -575,8 +580,19 @@ export function App(){
       focused:document.activeElement===button,
     };
     setSelections(v=>({...v,[category]:id}));
+    if (id === WISH_KIND) {
+      api.current.choose(null);
+      setEditingWish(true);
+      return;
+    }
     setPlacing(true);
     api.current.choose(id);
+  }
+
+  function placeWish(wish) {
+    setEditingWish(false);
+    setPlacing(true);
+    api.current.choose(WISH_KIND, wish);
   }
 
   function cancelPlacement(){
@@ -689,6 +705,7 @@ export function App(){
         </div>}
       </aside>
     </div>
+    {editingWish && <WishDialog onCancel={() => setEditingWish(false)} onConfirm={placeWish}/>}
     {!viewing&&toast&&<div className="toast" role="status">{toast}</div>}
   </main>;
 }

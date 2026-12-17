@@ -4,6 +4,7 @@ import {
   floorBounds, floorY, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
 } from '../src/placement.js';
 import { TREE_PATH, TREE_SOCKET_PATH, uuidV4 } from '../src/sharedProtocol.js';
+import { normalizeWish, validWish, WISH_KIND } from '../src/wish.js';
 
 const MAX_ORNAMENTS = 100;
 const MAX_CONNECTIONS = 32;
@@ -92,6 +93,8 @@ export class TreeRoom extends DurableObject {
         CREATE TABLE IF NOT EXISTS room_version (id INTEGER PRIMARY KEY, version INTEGER NOT NULL);
         INSERT OR IGNORE INTO room_version VALUES (1, 0);
       `);
+      const columns = this.sql.exec('PRAGMA table_info(ornaments)').toArray();
+      if (!columns.some(column => column.name === 'wish')) this.sql.exec('ALTER TABLE ornaments ADD COLUMN wish TEXT');
     });
   }
 
@@ -123,7 +126,8 @@ export class TreeRoom extends DurableObject {
       type: 'snapshot',
       count: peers.length + 1,
       version: this.version(),
-      ornaments: this.sql.exec('SELECT id, kind, x, y, z FROM ornaments ORDER BY id').toArray(),
+      ornaments: this.sql.exec('SELECT id, kind, x, y, z, wish FROM ornaments ORDER BY id').toArray()
+        .map(({ wish, ...ornament }) => wish ? { ...ornament, wish: JSON.parse(wish) } : ornament),
     });
     this.ctx.acceptWebSocket(server, ['editor']);
     server.serializeAttachment({ tokens: 3, at: Date.now() });
@@ -152,6 +156,7 @@ export class TreeRoom extends DurableObject {
     const valid = edit.type === 'add'
       ? typeof edit.kind === 'string' && Object.hasOwn(decorationById, edit.kind)
         && validPosition(edit.kind, edit.x, edit.y, edit.z)
+        && (edit.kind === WISH_KIND ? validWish(edit.wish) : edit.wish === undefined)
       : edit.type === 'remove' && typeof edit.id === 'string' && uuidV4.test(edit.id);
     if (!valid) {
       send(socket, JSON.stringify({ type: 'error', requestId, code: 'invalid' }));
@@ -194,8 +199,12 @@ export class TreeRoom extends DurableObject {
       }
       const [x, y, z] = edit.kind === 'topper' ? topperCoordinates : [edit.x, edit.y, edit.z];
       ornament = { id: crypto.randomUUID(), kind: edit.kind, x, y, z };
+      if (edit.kind === WISH_KIND) {
+        ornament.wish = { text: normalizeWish(edit.wish.text), pattern: edit.wish.pattern };
+      }
       if (removedId) sql.exec('DELETE FROM ornaments WHERE id = ?', removedId);
-      sql.exec('INSERT INTO ornaments VALUES (?, ?, ?, ?, ?)', ornament.id, ornament.kind, x, y, z);
+      sql.exec('INSERT INTO ornaments (id, kind, x, y, z, wish) VALUES (?, ?, ?, ?, ?, ?)',
+        ornament.id, ornament.kind, x, y, z, ornament.wish ? JSON.stringify(ornament.wish) : null);
     } else {
       removedId = sql.exec('DELETE FROM ornaments WHERE id = ? RETURNING id', edit.id).toArray()[0]?.id ?? null;
     }

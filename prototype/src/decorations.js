@@ -2,6 +2,8 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import { decorationById } from './decorationCatalog.js';
+import { WISH_KIND } from './wish.js';
+import { paintWishFace, WISH_FACE_SIZE } from './wishFace.js';
 export { categories, decorations, decorationById } from './decorationCatalog.js';
 
 function glitterTexture() {
@@ -82,7 +84,7 @@ function roundParcelGeometry(radius, height, bevel) {
 }
 
 // Each decoration owns its geometries/materials so removing a group is safe.
-export function createDecoration(id, lit = true) {
+export function createDecoration(id, lit = true, wish) {
   const item = decorationById[id];
   const group = id === 'tree-icicle' ? createTreeIcicle(.5, lit) : new T.Group();
   group.userData.decorationId = id;
@@ -144,6 +146,39 @@ export function createDecoration(id, lit = true) {
   } else if (isBall) {
     mesh(new T.SphereGeometry(.19, 24, 18), main);
     mesh(new T.CylinderGeometry(.04,.04,.05,8), gold,0,.22);
+  } else if (id === WISH_KIND) {
+    const radius = .25;
+    const centerY = -.32;
+    const centerZ = .08;
+    main.metalness = 0;
+    main.emissive.set('#ffebc6');
+    main.emissiveIntensity = .22;
+    const disc = mesh(new T.CylinderGeometry(radius, radius, .044, 48), main, 0, centerY, centerZ);
+    disc.rotation.x = Math.PI / 2;
+    mesh(new T.CylinderGeometry(.025, .03, .035, 12), gold, 0, -.06, centerZ);
+    line([[0, 0, -.075], [0, -.018, .025], [0, -.05, centerZ]], gold, .007);
+    if (wish && typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = WISH_FACE_SIZE;
+      paintWishFace(canvas, wish);
+      const texture = new T.CanvasTexture(canvas);
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.anisotropy = 8;
+      let disposed = false;
+      texture.addEventListener('dispose', () => { disposed = true; });
+      document.fonts.load('32px Jua', wish.text).then(() => {
+        if (disposed) return;
+        paintWishFace(canvas, wish);
+        texture.needsUpdate = true;
+      }).catch(() => {});
+      const face = new T.MeshLambertMaterial({
+        map: texture,
+        emissive: '#ffebc6',
+        emissiveMap: texture,
+        emissiveIntensity: .08,
+      });
+      mesh(new T.CircleGeometry(radius - .007, 48), face, 0, centerY, centerZ + .023).castShadow = false;
+    }
   } else if (id === 'tree-candy-cane') {
     const points = [[-.042, -.36, .10], [-.042, -.16, .10], [-.042, -.101, .10],
       [-.017, -.051, .10], [.031, -.044, .10], [.070, -.074, .10], [.075, -.119, .10]];
