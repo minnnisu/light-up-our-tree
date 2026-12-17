@@ -1,4 +1,4 @@
-import { isPlazaFloor, plazaCanopy, plazaPosition, plazaWindow, storedPosition, treeLightPositions } from './plazaPlacement.js';
+import { isPlazaFloor, plazaCanopy, plazaPosition, storedPosition, treeLightPositions } from './plazaPlacement.js';
 import { TREE_PATH } from './sharedProtocol.js';
 import { useSharedRoom } from './useSharedRoom.js';
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -15,7 +15,7 @@ import { buildPlaza } from './plaza';
 import { WISH_KIND } from './wish.js';
 import { WishDialog } from './WishDialog.jsx';
 
-const DEFAULT_BRIGHTNESS = 30;
+const MIN_BRIGHTNESS = 0;
 const REFERENCE_BRIGHTNESS = 70;
 
 function decorationScale(id, stored) {
@@ -97,7 +97,6 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     const sharedOrnaments = new Map();
     let sharedSceneDirty = false;
     let sharedSnapshot = false;
-    let plazaView = null;
     let topper = null;
     function register(group, position) {
       group.position.copy(position);
@@ -125,8 +124,9 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       const strength = brightness / REFERENCE_BRIGHTNESS;
       roomAmbient.intensity = dimAmbient + (referenceAmbient - dimAmbient) * strength;
       keyLight.intensity = .23 + referenceKey * strength;
+      plaza.setSnowmanFill(Math.max(0, 1 - strength));
     }
-    setBrightness(DEFAULT_BRIGHTNESS);
+    setBrightness(MIN_BRIGHTNESS);
     const composer = new EffectComposer(r);
     const bloom = new UnrealBloomPass(new T.Vector2(el.clientWidth, el.clientHeight), .15, .58, 1.21);
     const output = new OutputPass();
@@ -136,9 +136,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     let resizePending = true;
     const resize = () => { resizePending = true; };
     function changeLayout() {
-      plazaView = null;
       resetCamera();
-      if (selected !== null && decorationById[selected].target === 'window') frameWindow(true);
       resize();
     }
     const ro = new ResizeObserver(resize);
@@ -160,7 +158,6 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       }
     }
 
-    const previewBounds = new T.Box3();
     const ray = new T.Raycaster();
     const pointer = new T.Vector2();
     let preview = null;
@@ -190,10 +187,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       setRay(event);
       // Selected ornaments may have a new scale since the last frame.
       for (const ornament of ornaments) ornament.updateMatrixWorld(true);
-      const candidates = ray.ray.origin.z > plazaWindow.z
-        ? ornaments
-        : ornaments.filter(ornament => ornament.userData.target !== 'window');
-      const hit = ray.intersectObjects(candidates, true)[0];
+      const hit = ray.intersectObjects(ornaments, true)[0];
       clearPicked();
       if (!hit) return;
       const occlusion = ray.intersectObjects(plaza.foliage)[0];
@@ -251,7 +245,6 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       const item = decorationById[kind];
       const point = previewPoint ?? plazaPosition(item, stored, treeSurfaceAt);
       const group = createSceneDecoration(kind, stored, wish);
-      group.userData.target = item.target;
       if (item.hangs) group.rotation.y = Math.atan2(point.x, point.z);
       if (kind === 'topper' && topper) removeGroup(topper);
       register(group, point);
@@ -270,8 +263,8 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         sharedGroups.delete(id);
       }
       for (const { id, kind, x, y, z, wish } of sharedOrnaments.values()) {
-        // Older rooms may still contain placed LEDs. The tree already has built-in bulbs.
-        if (kind === 'led' || sharedGroups.has(id)) continue;
+        // Older rooms may still contain placed LEDs and window decorations.
+        if (kind === 'led' || decorationById[kind].target === 'window' || sharedGroups.has(id)) continue;
         const group = addDecoration(kind, new T.Vector3(x, y, z), !sharedSnapshot, undefined, wish);
         group.userData.sharedId = id;
         sharedGroups.set(id, group);
@@ -279,7 +272,6 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       sharedSceneDirty = false;
       sharedSnapshot = false;
     }
-    const windowPlane = new T.Plane(new T.Vector3(0, 0, 1), -plazaWindow.z);
     const groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
     function locate(e) {
       setRay(e);
@@ -289,20 +281,10 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         const hit = ray.intersectObjects(plaza.foliage)[0];
         if (!hit) return null;
         hitPoint = hit.point;
-      } else if (item.target === 'floor') {
+      } else {
         hitPoint = ray.ray.intersectPlane(groundPlane, new T.Vector3());
         if (!hitPoint || !isPlazaFloor(hitPoint)) return null;
-      } else {
-        if (ray.ray.origin.z <= plazaWindow.z || ray.ray.direction.z >= 0) return null;
-        hitPoint = ray.ray.intersectPlane(windowPlane, new T.Vector3());
-        if (!hitPoint) return null;
-        const { min, max } = previewBounds;
-        if (hitPoint.x + min.x < plazaWindow.left || hitPoint.x + max.x > plazaWindow.right
-          || hitPoint.y + min.y < plazaWindow.bottom || hitPoint.y + max.y > plazaWindow.top) return null;
-      }
-      // A click through the tree belongs to the foreground, even when the
-      // infinite floor or glass plane intersects at a valid placement point.
-      if (item.target === 'floor' || item.target === 'window') {
+        // A click through the tree belongs to the foreground.
         const foliageHit = ray.intersectObjects(plaza.foliage)[0];
         if (foliageHit && foliageHit.distance < ray.ray.origin.distanceTo(hitPoint)) return null;
       }
@@ -310,20 +292,6 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       const point = plazaPosition(item, stored, treeSurfaceAt);
       if (item.hangs) preview.rotation.y = Math.atan2(point.x, point.z);
       return { point, stored };
-    }
-    function frameWindow(windowSelected) {
-      if (windowSelected && mobileLayout.matches && !plazaView) {
-        plazaView = { position: c.position.clone(), target: ctrl.target.clone() };
-        const center = (plazaWindow.left + plazaWindow.right) / 2;
-        ctrl.target.set(center, 1.93, plazaWindow.z);
-        c.position.set(center - .65, 3.20, plazaWindow.z + 10.1);
-        ctrl.update();
-      } else if (!windowSelected && plazaView) {
-        c.position.copy(plazaView.position);
-        ctrl.target.copy(plazaView.target);
-        plazaView = null;
-        ctrl.update();
-      }
     }
     function clearPreview() {
       if (preview) {
@@ -345,7 +313,6 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       s.add(preview);
     }
     function choose(id, wish) {
-      frameWindow(id !== null && decorationById[id].target === 'window');
       clearPicked();
       selected = id;
       selectedWish = wish;
@@ -353,7 +320,6 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       r.domElement.style.cursor = id === null ? 'grab' : 'crosshair';
       if (id === null) return;
       createPreview(id);
-      if (decorationById[id].target === 'window') previewBounds.setFromObject(preview).expandByScalar(.04);
     }
     function move(e) {
       if (selected === null) return;
@@ -434,7 +400,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         resizeScene();
       }
       ctrl.update();
-      plaza.updateView(c.position, !plazaView);
+      plaza.updateView(c.position);
       if (!reducedMotion.matches) plaza.animate(time / 1000);
       updateSharedScene();
       animatePlacement(time);
@@ -485,7 +451,7 @@ export function App(){
   const [editingWish,setEditingWish]=useState(false);
   const [viewing,setViewing]=useState(false);
   const [selectedOrnament,setSelectedOrnament]=useState(false);
-  const [brightness,setBrightness]=useState(DEFAULT_BRIGHTNESS);
+  const [brightness,setBrightness]=useState(MIN_BRIGHTNESS);
   const [brightnessOpen,setBrightnessOpen]=useState(false);
   const [toast,setToast]=useState('');
   const [showInvite,setShowInvite]=useState(false);
@@ -534,7 +500,7 @@ export function App(){
   const item=decorationById[type];
   const placementText=item.target==='topper'
     ? '트리를 누르면 꼭대기에 별을 달아요'
-    : ({window:'상점 유리창',floor:'광장 바닥',tree:'트리'}[item.target])+'의 원하는 위치를 눌러주세요';
+    : ({floor:'광장 바닥',tree:'트리'}[item.target])+'의 원하는 위치를 눌러주세요';
 
   useLayoutEffect(()=>{
     const choice=lastChoice.current;
@@ -656,7 +622,7 @@ export function App(){
             <span>주변 밝기</span>
             <input
               type="range"
-              min="0"
+              min={MIN_BRIGHTNESS}
               max="100"
               value={brightness}
               aria-valuetext={`${brightness}%`}
