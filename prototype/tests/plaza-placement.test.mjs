@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { Raycaster, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { decorationById } from '../src/decorationCatalog.js';
 import { floorBounds, floorY, topperCoordinates, treeBase, treeTip, treeX, windowOpening } from '../src/placement.js';
-import { isPlazaFloor, plazaCanopy, plazaPosition, storedPosition } from '../src/plazaPlacement.js';
+import { isPlazaFloor, plazaCanopy, plazaPosition, storedPosition, treeLightPositions } from '../src/plazaPlacement.js';
 import { createPlazaTree } from '../src/plazaTree.js';
 
 test('legacy window and floor anchors round trip through the new surfaces', () => {
@@ -48,6 +48,32 @@ test('23 tree anchors resolve on the new surfaces and keep their height and angl
 
   const topper = decorationById.topper;
   assert.deepEqual(storedPosition(topper, plazaPosition(topper)).toArray(), topperCoordinates);
+  for (const geometry of Object.values(tree)) geometry.dispose();
+  material.dispose();
+});
+
+test('small bulbs are spaced irregularly across all sides of the foliage', () => {
+  const tree = createPlazaTree();
+  const material = new MeshBasicMaterial();
+  const foliage = [new Mesh(tree.foliage, material), new Mesh(tree.snow, material)];
+  const positions = treeLightPositions(foliage);
+  assert.equal(positions.length, 650);
+  assert.deepEqual(positions, treeLightPositions(foliage));
+
+  const quadrants = [0, 0, 0, 0];
+  const ray = new Raycaster();
+  positions.forEach((position, index) => {
+    quadrants[(position.x < 0 ? 1 : 0) + (position.z < 0 ? 2 : 0)]++;
+    const outward = new Vector3(position.x, 0, position.z).normalize();
+    ray.set(outward.clone().multiplyScalar(plazaCanopy.radius + .9).setY(position.y), outward.clone().negate());
+    const hit = ray.intersectObjects(foliage)[0];
+    assert.ok(hit);
+    assert.ok(Math.abs(position.distanceTo(hit.point) - .025) < 1e-6);
+    assert.ok(positions.slice(0, index).every(other => position.distanceTo(other) >= .14 - 1e-8));
+  });
+  assert.ok(quadrants.every(count => count > 100));
+  assert.ok(positions.some(point => point.y < plazaCanopy.bottom + .5));
+  assert.ok(positions.some(point => point.y > plazaCanopy.top - 1));
   for (const geometry of Object.values(tree)) geometry.dispose();
   material.dispose();
 });

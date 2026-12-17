@@ -2,7 +2,28 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import { decorationById } from './decorationCatalog.js';
+import { WISH_KIND } from './wish.js';
+import { paintWishFace, WISH_FACE_SIZE } from './wishFace.js';
 export { categories, decorations, decorationById } from './decorationCatalog.js';
+
+function glitterTexture() {
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const cell = (x >> 1) + (y >> 1) * (size / 2);
+      const hash = Math.imul(cell + 1, 0x9e3779b1) >>> 0;
+      const value = hash % 17 === 0 ? 255 : 21;
+      pixels.set([value, value, value, 255], (y * size + x) * 4);
+    }
+  }
+  const texture = new T.DataTexture(pixels, size, size);
+  texture.generateMipmaps = true;
+  texture.minFilter = T.LinearMipmapLinearFilter;
+  texture.magFilter = T.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
 
 function wrappingTexture(color, { pattern, accent }) {
   const size = 128;
@@ -63,31 +84,28 @@ function roundParcelGeometry(radius, height, bevel) {
 }
 
 // Each decoration owns its geometries/materials so removing a group is safe.
-export function createDecoration(id, lit = true) {
+export function createDecoration(id, lit = true, wish) {
   const item = decorationById[id];
   const group = id === 'tree-icicle' ? createTreeIcicle(.5, lit) : new T.Group();
   group.userData.decorationId = id;
   if (id === 'tree-icicle') return group;
   const material = (color, metalness = .15) => new T.MeshStandardMaterial({ color, metalness, roughness: .56 });
   const isBall = id.startsWith('ball-');
+  const isTree = item.target === 'tree';
   const main = isBall
     ? new T.MeshPhysicalMaterial({
-      color: item.color, metalness: .18, roughness: .39,
-      clearcoat: .3, clearcoatRoughness: .28,
+      color: item.color, metalness: .62, roughness: item.glitter ? .34 : .22,
+      clearcoat: .85, clearcoatRoughness: .15,
+      emissive: item.color, emissiveIntensity: item.glitter ? 1.3 : .12,
+      emissiveMap: item.glitter ? glitterTexture() : null,
     })
-    : material(item.color, .12);
+    : material(item.color, isTree ? .44 : .12);
+  if (isTree && !isBall) main.roughness = .32;
   const gold = material('#c6aa6d', .38), white = material('#f0e9da');
   const wire = material('#71684c');
   const luminous = material(lit ? '#fff0be' : '#817c71');
   luminous.emissive.set('#ffda9a'); luminous.emissiveIntensity = lit ? 1.35 : 0;
   luminous.userData.decorationLight = true;
-  const ledMaterials = id === 'led' ? ['#f4c542', '#cf4036', '#3eaa5a', '#527dd1'].map(color => {
-    const mat = material(color, 0);
-    mat.emissive.set(color);
-    mat.emissiveIntensity = lit ? 1.45 : 0;
-    mat.userData.decorationLight = true;
-    return mat;
-  }) : [];
   const mesh = (geometry, mat, x = 0, y = 0, z = 0) => {
     const m = new T.Mesh(geometry, mat); m.position.set(x, y, z);
     m.castShadow = m.receiveShadow = true; group.add(m); return m;
@@ -128,11 +146,112 @@ export function createDecoration(id, lit = true) {
   } else if (isBall) {
     mesh(new T.SphereGeometry(.19, 24, 18), main);
     mesh(new T.CylinderGeometry(.04,.04,.05,8), gold,0,.22);
-  } else if (id.startsWith('tree-stocking')) {
+  } else if (id === WISH_KIND) {
+    const radius = .25;
+    const centerY = -.32;
+    const centerZ = .08;
     main.metalness = 0;
-    main.roughness = .88;
-    white.metalness = 0;
-    white.roughness = .88;
+    main.emissive.set('#ffebc6');
+    main.emissiveIntensity = .22;
+    const disc = mesh(new T.CylinderGeometry(radius, radius, .044, 48), main, 0, centerY, centerZ);
+    disc.rotation.x = Math.PI / 2;
+    mesh(new T.CylinderGeometry(.025, .03, .035, 12), gold, 0, -.06, centerZ);
+    line([[0, 0, -.075], [0, -.018, .025], [0, -.05, centerZ]], gold, .007);
+    if (wish && typeof document !== 'undefined') {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = WISH_FACE_SIZE;
+      paintWishFace(canvas, wish);
+      const texture = new T.CanvasTexture(canvas);
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.anisotropy = 8;
+      let disposed = false;
+      texture.addEventListener('dispose', () => { disposed = true; });
+      document.fonts.load('32px Jua', wish.text).then(() => {
+        if (disposed) return;
+        paintWishFace(canvas, wish);
+        texture.needsUpdate = true;
+      }).catch(() => {});
+      const face = new T.MeshLambertMaterial({
+        map: texture,
+        emissive: '#ffebc6',
+        emissiveMap: texture,
+        emissiveIntensity: .08,
+      });
+      mesh(new T.CircleGeometry(radius - .007, 48), face, 0, centerY, centerZ + .023).castShadow = false;
+    }
+  } else if (id === 'tree-candy-cane') {
+    const points = [[-.042, -.36, .10], [-.042, -.16, .10], [-.042, -.101, .10],
+      [-.017, -.051, .10], [.031, -.044, .10], [.070, -.074, .10], [.075, -.119, .10]];
+    const curve = new T.CatmullRomCurve3(points.map(point => new T.Vector3(...point)));
+    const radialSegments = 12;
+    const indexedTube = new T.TubeGeometry(curve, 48, .029, radialSegments, false);
+    const tube = indexedTube.toNonIndexed();
+    indexedTube.dispose();
+    const colors = new Float32Array(tube.attributes.position.count * 3);
+    // Shift the stripe along the tube and around its circumference.
+    for (let segment = 0; segment < 48; segment++) {
+      for (let side = 0; side < radialSegments; side++) {
+        const stripe = (segment + side) % 12 < 6 ? main.color : white.color;
+        const faceStart = (segment * radialSegments + side) * 6;
+        for (let vertex = 0; vertex < 6; vertex++) stripe.toArray(colors, (faceStart + vertex) * 3);
+      }
+    }
+    tube.setAttribute('color', new T.BufferAttribute(colors, 3));
+    const striped = new T.MeshStandardMaterial({ vertexColors: true, roughness: main.roughness, metalness: main.metalness });
+    mesh(tube, striped);
+    mesh(new T.SphereGeometry(.029, 12, 8), white, ...points[0]);
+    mesh(new T.SphereGeometry(.029, 12, 8), white, ...points.at(-1));
+    line([[0, 0, -.06], [.01, -.02, .04], [.018, -.045, .10]], gold, .007);
+  } else if (id === 'tree-bell') {
+    main.metalness = .62;
+    main.roughness = .27;
+    main.emissive.copy(main.color);
+    main.emissiveIntensity = .09;
+    const profile = [
+      [0, -.07], [.054, -.081], [.088, -.112], [.105, -.216],
+      [.146, -.283], [.145, -.3], [.124, -.3], [.085, -.226],
+      [.067, -.129], [0, -.099],
+    ];
+    mesh(new T.LatheGeometry(profile.reverse().map(point => new T.Vector2(...point)), 36), main, 0, 0, .10);
+    const rim = mesh(new T.TorusGeometry(.138, .013, 8, 36), gold, 0, -.293, .10);
+    rim.rotation.x = Math.PI / 2;
+    mesh(new T.SphereGeometry(.031, 14, 10), gold, 0, -.311, .10);
+    line([[0, 0, -.06], [0, -.027, .04], [0, -.076, .10]], gold, .010);
+  } else if (id === 'tree-ribbon') {
+    main.roughness = .39;
+    for (const side of [-1, 1]) {
+      const loop = mesh(new T.SphereGeometry(1, 18, 12), main, side * .084, -.117, .10);
+      loop.scale.set(.102, .067, .030);
+      loop.rotation.z = side * .35;
+      const tail = new T.Shape();
+      tail.moveTo(side * .023, -.145);
+      tail.lineTo(side * .070, -.145);
+      tail.quadraticCurveTo(side * .077, -.255, side * .125, -.319);
+      tail.lineTo(side * .077, -.296);
+      tail.lineTo(side * .058, -.328);
+      tail.quadraticCurveTo(side * .025, -.25, side * .023, -.145);
+      mesh(new T.ExtrudeGeometry(tail, { depth: .012, bevelEnabled: false }), main, 0, 0, .088);
+    }
+    mesh(new RoundedBoxGeometry(.076, .080, .064, 3, .021), main, 0, -.131, .12);
+    line([[0, 0, -.06], [0, -.036, .041], [0, -.107, .09]], gold, .007);
+  } else if (id === 'tree-gingerbread') {
+    const cookie = new T.Shape();
+    cookie.moveTo(-.036, -.145);
+    cookie.bezierCurveTo(-.12, -.038, .12, -.038, .036, -.145);
+    cookie.bezierCurveTo(.21, -.135, .155, -.228, .061, -.205);
+    cookie.bezierCurveTo(.075, -.264, .153, -.341, .071, -.349);
+    cookie.quadraticCurveTo(.039, -.35, 0, -.279);
+    cookie.quadraticCurveTo(-.039, -.35, -.071, -.349);
+    cookie.bezierCurveTo(-.153, -.341, -.075, -.264, -.061, -.205);
+    cookie.bezierCurveTo(-.155, -.228, -.21, -.135, -.036, -.145);
+    mesh(new T.ExtrudeGeometry(cookie, { depth: .038, bevelSize: .008, bevelThickness: .006, bevelSegments: 2 }), main, 0, 0, .077);
+    for (const x of [-.022, .022]) mesh(new T.SphereGeometry(.009, 10, 8), white, x, -.099, .122);
+    line([[-.022, -.117, .122], [0, -.125, .122], [.022, -.117, .122]], white, .005);
+    for (const y of [-.176, -.214]) mesh(new T.SphereGeometry(.012, 10, 8), white, 0, y, .122);
+    line([[0, 0, -.06], [0, -.024, .045], [0, -.059, .10]], gold, .007);
+  } else if (id.startsWith('tree-stocking')) {
+    main.roughness = .4;
+    white.roughness = .42;
     const shape = new T.Shape();
     shape.moveTo(-.092, 0);
     shape.lineTo(.084, 0);
@@ -199,19 +318,17 @@ export function createDecoration(id, lit = true) {
     line([[0,0,0],[0,-.55,0]],gold,.007);
     mesh(new T.SphereGeometry(.17,20,16),main,0,-.65);
     mesh(new T.CylinderGeometry(.035,.035,.04,8),gold,0,-.47);
-  } else if (id === 'led') {
-    const points=[];
-    let bulbIndex = 0;
-    for(let i=0;i<=60;i++) {const x=(i/60-.5)*1.15,y=-.12*Math.cos(x*Math.PI/1.15);points.push([x,y,.03]);if(i%5===0){const b=mesh(new T.SphereGeometry(.026,8,6),ledMaterials[bulbIndex++%ledMaterials.length],x,y,.03);b.castShadow=false;}}
-    line(points);
   } else if (item.wrap) {
     const { size: [width, height, depth], round, pattern, lid, ribbon } = item.wrap;
     const lidHeight = .074;
     const top = height + lidHeight;
     const ribbonWidth = Math.min(width, depth) * .16;
-    const ribbonMaterial = material(ribbon, .10);
-    main.roughness = .9;
-    main.metalness = 0;
+    const ribbonMaterial = material(ribbon, isTree ? .52 : .10);
+    if (isTree) ribbonMaterial.roughness = .27;
+    else {
+      main.roughness = .9;
+      main.metalness = 0;
+    }
     if (pattern) {
       main.map = wrappingTexture(item.color, item.wrap);
       main.color.set('#ffffff');
@@ -222,7 +339,7 @@ export function createDecoration(id, lit = true) {
     mesh(round
       ? roundParcelGeometry(width / 2 + .023, lidHeight, .022)
       : new RoundedBoxGeometry(width + .045, lidHeight, depth + .045, 3, .030),
-    material(lid, 0), 0, height + lidHeight / 2);
+    material(lid, isTree ? .4 : 0), 0, height + lidHeight / 2);
 
     // Lay the ribbons over the lid and run them down the sides of rectangular parcels.
     box(ribbonWidth, .013, depth + .036, ribbonMaterial, 0, top + .006);
@@ -259,15 +376,30 @@ export function createDecoration(id, lit = true) {
   }
   // Dispose unused materials as well as those attached to meshes.
   const used=new Set(group.children.map(child=>child.material));
-  for(const mat of [main,gold,white,wire,luminous,...ledMaterials]) if(!used.has(mat))mat.dispose();
+  for(const mat of [main,gold,white,wire,luminous]) if(!used.has(mat))mat.dispose();
   return group;
 }
+export function createTreeLights(positions) {
+  const geometry = new T.SphereGeometry(.034, 8, 6);
+  const material = new T.MeshStandardMaterial({
+    color: '#fff6de', emissive: '#ffe8b7', emissiveIntensity: 2.3,
+  });
+  const bulbs = new T.InstancedMesh(geometry, material, positions.length);
+  const transform = new T.Matrix4();
+  positions.forEach((position, index) => {
+    const scale = .82 + (index % 7) * .065;
+    bulbs.setMatrixAt(index, transform.makeScale(scale, scale, scale).setPosition(position));
+  });
+  return bulbs;
+}
+
 export function disposeDecoration(group) {
   const materials = new Set();
   group.traverse(o => { o.geometry?.dispose(); if(o.material) materials.add(o.material); });
   const maps = new Set();
   materials.forEach(material => {
     if (material.map) maps.add(material.map);
+    if (material.emissiveMap) maps.add(material.emissiveMap);
     material.dispose();
   });
   maps.forEach(map => map.dispose());

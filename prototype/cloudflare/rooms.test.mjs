@@ -7,6 +7,7 @@ import WebSocket from 'ws';
 import { unstable_startWorker } from 'wrangler';
 import { topperCoordinates } from '../src/placement.js';
 import { TREE_PATH, TREE_SOCKET_PATH } from '../src/sharedProtocol.js';
+import { WISH_KIND } from '../src/wish.js';
 
 async function runWorker(t, entrypoint) {
   const worker = await unstable_startWorker({
@@ -81,6 +82,44 @@ test('presence includes the current client and updates on disconnect and reconne
   assert.deepEqual(await first.next('presence'), { type: 'presence', count: 2 });
 });
 
+test('wish ornaments share their text and pattern and restore after reconnect', async t => {
+  const origin = await runWorker(t);
+  const first = connect(t, origin);
+  await first.next('snapshot');
+  first.send(add());
+  const oldOrnament = (await first.next('change')).ornament;
+  const second = connect(t, origin);
+  assert.deepEqual((await second.next('snapshot')).ornaments, [oldOrnament]);
+
+  const wish = { text: '우리 모두 행복한 크리스마스!', pattern: 'hearts' };
+  first.send({ ...add(WISH_KIND), wish: { ...wish, text: `  ${wish.text}  ` } });
+  const change = await first.next('change');
+  assert.deepEqual(change.ornament.wish, wish);
+  assert.deepEqual(await second.next('change'), change);
+  await second.close();
+  const rejoined = connect(t, origin);
+  const { ornaments } = await rejoined.next('snapshot');
+  assert.deepEqual(ornaments.find(ornament => ornament.id === oldOrnament.id), oldOrnament);
+  assert.deepEqual(ornaments.find(ornament => ornament.id === change.ornament.id), change.ornament);
+  rejoined.send({ type: 'remove', requestId: crypto.randomUUID(), id: change.ornament.id });
+  assert.equal((await first.next('change')).removedId, change.ornament.id);
+  assert.equal((await rejoined.next('change')).removedId, change.ornament.id);
+});
+
+test('the room rejects blank, oversized, or unknown wish designs', async t => {
+  const origin = await runWorker(t);
+  const editor = connect(t, origin);
+  await editor.next('snapshot');
+  for (const wish of [
+    { text: '  ', pattern: 'stars' },
+    { text: '눈'.repeat(33), pattern: 'stars' },
+    { text: '메리 크리스마스', pattern: 'unknown' },
+  ]) {
+    editor.send({ ...add(WISH_KIND), wish });
+    assert.equal((await editor.next('error')).code, 'invalid');
+  }
+});
+
 test('23 simultaneous editors converge, including after reconnect and duplicate delivery', { timeout: 25000 }, async t => {
   const origin = await runWorker(t);
   const players = Array.from({ length: 23 }, () => connect(t, origin));
@@ -96,7 +135,8 @@ test('23 simultaneous editors converge, including after reconnect and duplicate 
     assert.equal(presence.count, players.length);
   }
 
-  const additions = players.map((_, index) => add('ball-gold', [index / 100, 2, .3]));
+  const kinds = ['ball-gold', 'tree-candy-cane', 'tree-bell', 'tree-ribbon', 'tree-gingerbread'];
+  const additions = players.map((_, index) => add(kinds[index % kinds.length], [index / 100, 2, .3]));
   const started = performance.now();
   players.forEach((player, index) => player.send(additions[index]));
   const changes = await Promise.all(players.map(async player => {
@@ -113,8 +153,8 @@ test('23 simultaneous editors converge, including after reconnect and duplicate 
   players[0].send(additions[0]);
   assert.deepEqual(await players[0].next('ack'), { type: 'ack', requestId: additions[0].requestId });
 
-  // Allow the room bucket to refill after the 23-edit burst.
-  await delay(240);
+  // Refill three tokens for both topper edits and the subsequent deletion.
+  await delay(350);
   players[1].send(add('topper', topperCoordinates));
   players[2].send(add('topper', topperCoordinates));
   const toppers = await Promise.all(players.map(async player => [
@@ -126,7 +166,9 @@ test('23 simultaneous editors converge, including after reconnect and duplicate 
   assert.equal(latestStar.removedId, initialStar.ornament.id);
 
   const editor = connect(t, origin);
-  assert.equal((await editor.next('snapshot')).ornaments.length, players.length + 1);
+  const restored = (await editor.next('snapshot')).ornaments;
+  assert.equal(restored.length, players.length + 1);
+  assert.deepEqual(new Set(restored.map(ornament => ornament.kind)), new Set([...kinds, 'topper']));
   await Promise.all(players.map(player => player.close()));
   const remove = { type: 'remove', requestId: crypto.randomUUID(), id: first[0].ornament.id };
   editor.send(remove);

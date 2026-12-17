@@ -1,4 +1,4 @@
-import { isPlazaFloor, plazaCanopy, plazaPosition, plazaWindow, storedPosition } from './plazaPlacement.js';
+import { isPlazaFloor, plazaCanopy, plazaPosition, plazaWindow, storedPosition, treeLightPositions } from './plazaPlacement.js';
 import { TREE_PATH } from './sharedProtocol.js';
 import { useSharedRoom } from './useSharedRoom.js';
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -8,12 +8,31 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {categories, decorations, decorationById, createDecoration, disposeDecoration} from './decorations';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {categories, decorations, decorationById, createDecoration, createTreeLights, disposeDecoration} from './decorations';
 import {DecorationIcon} from './DecorationIcon';
 import { buildPlaza } from './plaza';
+import { WISH_KIND } from './wish.js';
+import { WishDialog } from './WishDialog.jsx';
 
 const DEFAULT_BRIGHTNESS = 30;
 const REFERENCE_BRIGHTNESS = 70;
+
+function decorationScale(id, stored) {
+  const { target, sceneScale } = decorationById[id];
+  const baseScale = sceneScale ?? (target === 'tree' || target === 'topper' ? 1.2 : 1);
+  if (target !== 'tree' || !stored) return baseScale;
+
+  // Derive size from the saved anchor so every client sees the same result.
+  const x = Math.round(stored.x * 8);
+  const y = Math.round(stored.y * 8);
+  const z = Math.round(stored.z * 8);
+  const hash = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);
+  const mixed = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
+  const fraction = (mixed >>> 0) / 2 ** 32;
+  return baseScale * T.MathUtils.lerp(.82, 1.18, fraction);
+}
+
 function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
   const host = useRef();
   useEffect(() => {
@@ -35,6 +54,13 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     ctrl.maxPolarAngle = 1.54;
 
     const plaza = buildPlaza(s);
+    const environment = new RoomEnvironment();
+    const pmrem = new T.PMREMGenerator(r);
+    const ornamentReflections = pmrem.fromScene(environment, .04);
+    environment.dispose();
+    pmrem.dispose();
+    const treeLights = createTreeLights(treeLightPositions(plaza.foliage));
+    s.add(treeLights);
     ctrl.maxDistance = plaza.orbitLimit;
     const mobileLayout = window.matchMedia('(max-width: 800px)');
     function resetCamera() {
@@ -127,7 +153,8 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     function animatePlacement(time) {
       for (const [group, start] of settling) {
         const progress = reducedMotion.matches ? 1 : Math.min(1, (time - start) / 240);
-        group.scale.setScalar(1 - .23 * (1 - progress) ** 2 + .06 * Math.sin(Math.PI * progress));
+        const bounce = 1 - .23 * (1 - progress) ** 2 + .06 * Math.sin(Math.PI * progress);
+        group.scale.setScalar(group.userData.placedScale * bounce);
         r.shadowMap.needsUpdate = true;
         if (progress === 1) settling.delete(group);
       }
@@ -137,6 +164,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     const ray = new T.Raycaster();
     const pointer = new T.Vector2();
     let preview = null;
+    let selectedWish;
     let selected = null;
     let down = null;
     let picked = null;
@@ -172,7 +200,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       if (occlusion && occlusion.distance < hit.distance) return;
       picked = hit.object;
       while (picked.parent !== s) picked = picked.parent;
-      if (settling.delete(picked)) picked.scale.setScalar(1);
+      if (settling.delete(picked)) picked.scale.setScalar(picked.userData.placedScale);
       picked.userData.originalScale = picked.scale.clone();
       picked.scale.multiplyScalar(1.12);
       onSelected(true);
@@ -206,17 +234,30 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       if (ornament) sharedOrnaments.set(ornament.id, ornament);
       sharedSceneDirty = true;
     }
-    function addDecoration(kind, stored, animate, previewPoint) {
+    function createSceneDecoration(kind, stored, wish) {
+      const group = createDecoration(kind, true, wish);
+      group.userData.placedScale = decorationScale(kind, stored);
+      group.scale.setScalar(group.userData.placedScale);
+      if (['tree', 'topper'].includes(decorationById[kind].target)) {
+        group.traverse(object => {
+          if (!object.material?.isMeshStandardMaterial) return;
+          object.material.envMap = ornamentReflections.texture;
+          object.material.envMapIntensity = .65;
+        });
+      }
+      return group;
+    }
+    function addDecoration(kind, stored, animate, previewPoint, wish) {
       const item = decorationById[kind];
       const point = previewPoint ?? plazaPosition(item, stored, treeSurfaceAt);
-      const group = createDecoration(kind);
+      const group = createSceneDecoration(kind, stored, wish);
       group.userData.target = item.target;
       if (item.hangs) group.rotation.y = Math.atan2(point.x, point.z);
       if (kind === 'topper' && topper) removeGroup(topper);
       register(group, point);
       if (kind === 'topper') topper = group;
       if (animate && !reducedMotion.matches) {
-        group.scale.setScalar(.77);
+        group.scale.multiplyScalar(.77);
         settling.set(group, performance.now());
       }
       return group;
@@ -228,9 +269,10 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         removeGroup(group);
         sharedGroups.delete(id);
       }
-      for (const { id, kind, x, y, z } of sharedOrnaments.values()) {
-        if (sharedGroups.has(id)) continue;
-        const group = addDecoration(kind, new T.Vector3(x, y, z), !sharedSnapshot);
+      for (const { id, kind, x, y, z, wish } of sharedOrnaments.values()) {
+        // Older rooms may still contain placed LEDs. The tree already has built-in bulbs.
+        if (kind === 'led' || sharedGroups.has(id)) continue;
+        const group = addDecoration(kind, new T.Vector3(x, y, z), !sharedSnapshot, undefined, wish);
         group.userData.sharedId = id;
         sharedGroups.set(id, group);
       }
@@ -283,19 +325,16 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         ctrl.update();
       }
     }
-    function choose(id) {
-      frameWindow(id !== null && decorationById[id].target === 'window');
-      clearPicked();
-      selected = id;
+    function clearPreview() {
       if (preview) {
         preview.removeFromParent();
         disposeDecoration(preview);
         preview = null;
       }
-      r.domElement.style.cursor = id === null ? 'grab' : 'crosshair';
-      if (id === null) return;
-      preview = createDecoration(id);
-      if (decorationById[id].target === 'window') previewBounds.setFromObject(preview).expandByScalar(.04);
+    }
+    function createPreview(id) {
+      clearPreview();
+      preview = createSceneDecoration(id, undefined, selectedWish);
       preview.traverse(object => {
         if (!object.material) return;
         object.material.transparent = true;
@@ -305,11 +344,26 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       preview.visible = false;
       s.add(preview);
     }
+    function choose(id, wish) {
+      frameWindow(id !== null && decorationById[id].target === 'window');
+      clearPicked();
+      selected = id;
+      selectedWish = wish;
+      clearPreview();
+      r.domElement.style.cursor = id === null ? 'grab' : 'crosshair';
+      if (id === null) return;
+      createPreview(id);
+      if (decorationById[id].target === 'window') previewBounds.setFromObject(preview).expandByScalar(.04);
+    }
     function move(e) {
       if (selected === null) return;
       const placement = locate(e);
+      if (!preview) return;
       preview.visible = !!placement;
-      if (placement) preview.position.copy(placement.point);
+      if (placement) {
+        preview.position.copy(placement.point);
+        preview.scale.setScalar(decorationScale(selected, placement.stored));
+      }
     }
     function press(e){down={x:e.clientX,y:e.clientY,id:e.pointerId};}
     function release(e) {
@@ -325,12 +379,12 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       if (!placement) return;
       if (sharedConnection) {
         const { x, y, z } = placement.stored;
-        if (!sharedConnection.current?.submit({ type: 'add', kind: selected, x, y, z })) return;
+        if (!sharedConnection.current?.submit({ type: 'add', kind: selected, x, y, z, wish: selectedWish })) return;
         choose(null);
         onCancel();
         return;
       }
-      addDecoration(selected, placement.stored, true, placement.point);
+      addDecoration(selected, placement.stored, true, placement.point, selectedWish);
       choose(null);
       onPlaced();
     }
@@ -403,6 +457,9 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         disposeDecoration(preview);
       }
       ornaments.forEach(disposeDecoration);
+      ornamentReflections.dispose();
+      disposeDecoration(treeLights);
+      treeLights.dispose();
       ctrl.dispose();
       keyLight.dispose();
       plaza.dispose();
@@ -423,8 +480,9 @@ export function App(){
   const viewToggle=useRef();
   const lastChoice=useRef(null);
   const [category,setCategory]=useState('tree');
-  const [selections,setSelections]=useState({tree:'ball-gold',lights:'led',gifts:'gift-round'});
+  const [selections,setSelections]=useState({tree:'ball-gold',gifts:'gift-round'});
   const [placing,setPlacing]=useState(false);
+  const [editingWish,setEditingWish]=useState(false);
   const [viewing,setViewing]=useState(false);
   const [selectedOrnament,setSelectedOrnament]=useState(false);
   const [brightness,setBrightness]=useState(DEFAULT_BRIGHTNESS);
@@ -522,8 +580,19 @@ export function App(){
       focused:document.activeElement===button,
     };
     setSelections(v=>({...v,[category]:id}));
+    if (id === WISH_KIND) {
+      api.current.choose(null);
+      setEditingWish(true);
+      return;
+    }
     setPlacing(true);
     api.current.choose(id);
+  }
+
+  function placeWish(wish) {
+    setEditingWish(false);
+    setPlacing(true);
+    api.current.choose(WISH_KIND, wish);
   }
 
   function cancelPlacement(){
@@ -636,6 +705,7 @@ export function App(){
         </div>}
       </aside>
     </div>
+    {editingWish && <WishDialog onCancel={() => setEditingWish(false)} onConfirm={placeWish}/>}
     {!viewing&&toast&&<div className="toast" role="status">{toast}</div>}
   </main>;
 }

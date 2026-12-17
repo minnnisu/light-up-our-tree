@@ -1,4 +1,4 @@
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Raycaster, Vector3 } from 'three';
 import {
   floorBounds, floorY, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
 } from './placement.js';
@@ -49,6 +49,53 @@ function stableCoordinate(value) {
   return Math.round(value * 1e6) / 1e6;
 }
 
+function plazaTreeHeight(stored) {
+  const fraction = MathUtils.clamp((stored.y - treeBase) / treeHeight, 0, 1);
+  return MathUtils.lerp(plazaCanopy.bottom + .01, plazaCanopy.top - .07, fraction);
+}
+
+function canopyOuterRadius(foliage) {
+  const ray = new Raycaster();
+  const outward = new Vector3();
+  const hits = [];
+  const start = plazaCanopy.radius + .9;
+  for (const mesh of foliage) mesh.updateWorldMatrix(true, false);
+  return (height, angle) => {
+    outward.set(Math.cos(angle), 0, Math.sin(angle));
+    ray.ray.origin.copy(outward).multiplyScalar(start).setY(height);
+    ray.ray.direction.copy(outward).negate();
+    hits.length = 0;
+    ray.intersectObjects(foliage, false, hits);
+    return hits.length ? start - hits[0].distance : undefined;
+  };
+}
+
+export function treeLightPositions(foliage) {
+  const radiusAt = canopyOuterRadius(foliage);
+  const positions = [];
+  const bulbCount = 650;
+  const minSpacingSquared = .14 ** 2;
+  let seed = 2026;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  }
+
+  // The lower crown has more surface area. Sample it more densely without
+  // aligning bulbs in rows, and keep the same layout across reloads.
+  for (let attempt = 0; attempt < bulbCount * 4 && positions.length < bulbCount; attempt++) {
+    const angle = random() * Math.PI * 2;
+    const height = MathUtils.lerp(plazaCanopy.top - .22, plazaCanopy.bottom + .26, Math.sqrt(random()));
+    const radius = radiusAt(height, angle);
+    if (radius === undefined) continue;
+
+    const distance = radius + .025;
+    const point = new Vector3(Math.cos(angle) * distance, height, Math.sin(angle) * distance);
+    if (positions.every(other => point.distanceToSquared(other) >= minSpacingSquared)) positions.push(point);
+  }
+  return positions;
+}
+
 function mapWindow(point, from, to) {
   return new Vector3(
     remap(point.x, from.left, from.right, to.left, to.right),
@@ -64,8 +111,7 @@ export function plazaPosition(item, stored, surfaceAt) {
     case 'tree': {
       const turn = MathUtils.euclideanModulo(Math.atan2(stored.z, stored.x - treeX) / (2 * Math.PI), 1);
       const angle = (stableCoordinate(turn) % 1) * 2 * Math.PI;
-      const fraction = MathUtils.clamp((stored.y - treeBase) / treeHeight, 0, 1);
-      const height = MathUtils.lerp(plazaCanopy.bottom + .01, plazaCanopy.top - .07, fraction);
+      const height = plazaTreeHeight(stored);
       return surfaceAt(stableCoordinate(height), angle, item.treeClearance ?? .10);
     }
     case 'window':
