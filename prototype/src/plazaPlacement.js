@@ -1,4 +1,4 @@
-import { MathUtils, Vector3 } from 'three';
+import { CatmullRomCurve3, MathUtils, Raycaster, Vector3 } from 'three';
 import {
   floorBounds, floorY, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
 } from './placement.js';
@@ -49,6 +49,50 @@ function stableCoordinate(value) {
   return Math.round(value * 1e6) / 1e6;
 }
 
+function plazaTreeHeight(stored) {
+  const fraction = MathUtils.clamp((stored.y - treeBase) / treeHeight, 0, 1);
+  return MathUtils.lerp(plazaCanopy.bottom + .01, plazaCanopy.top - .07, fraction);
+}
+
+export function canopyOuterRadius(foliage) {
+  const ray = new Raycaster();
+  const outward = new Vector3();
+  const hits = [];
+  const start = plazaCanopy.radius + .9;
+  for (const mesh of foliage) mesh.updateWorldMatrix(true, false);
+  return (height, angle) => {
+    outward.set(Math.cos(angle), 0, Math.sin(angle));
+    ray.ray.origin.copy(outward).multiplyScalar(start).setY(height);
+    ray.ray.direction.copy(outward).negate();
+    hits.length = 0;
+    ray.intersectObjects(foliage, false, hits);
+    return hits.length ? start - hits[0].distance : undefined;
+  };
+}
+
+export function ledWrapCurve(radiusAt, scale) {
+  const turns = 5;
+  const segments = turns * 64;
+  const samples = Array.from({ length: segments + 1 }, (_, i) => {
+    const progress = i / segments;
+    const angle = -Math.PI / 2 + progress * Math.PI * 2 * turns;
+    const height = MathUtils.lerp(plazaCanopy.bottom + .4, plazaCanopy.top - .6, progress);
+    return { angle, height, radius: radiusAt(height, angle) };
+  });
+  const points = samples.map(({ angle, height, radius }, i) => {
+    const before = samples[i - 1]?.radius;
+    const after = samples[i + 1]?.radius;
+    const surface = radius ?? before ?? after ?? 0;
+    // Let the cable bridge small dips between branch tips while following the crown.
+    const bridged = ((before ?? surface) + (after ?? surface)) / 2;
+    const distance = Math.max(surface, bridged) + .065;
+    return new Vector3(Math.cos(angle) * distance, height, Math.sin(angle) * distance).divideScalar(scale);
+  });
+  const curve = new CatmullRomCurve3(points);
+  curve.arcLengthDivisions = segments * 2;
+  return curve;
+}
+
 function mapWindow(point, from, to) {
   return new Vector3(
     remap(point.x, from.left, from.right, to.left, to.right),
@@ -64,8 +108,7 @@ export function plazaPosition(item, stored, surfaceAt) {
     case 'tree': {
       const turn = MathUtils.euclideanModulo(Math.atan2(stored.z, stored.x - treeX) / (2 * Math.PI), 1);
       const angle = (stableCoordinate(turn) % 1) * 2 * Math.PI;
-      const fraction = MathUtils.clamp((stored.y - treeBase) / treeHeight, 0, 1);
-      const height = MathUtils.lerp(plazaCanopy.bottom + .01, plazaCanopy.top - .07, fraction);
+      const height = plazaTreeHeight(stored);
       return surfaceAt(stableCoordinate(height), angle, item.treeClearance ?? .10);
     }
     case 'window':

@@ -1,6 +1,5 @@
 export const categories = [
-  { id: 'tree', name: '트리' }, { id: 'lights', name: '조명' },
-  { id: 'gifts', name: '선물' },
+  { id: 'tree', name: '트리' }, { id: 'gifts', name: '선물' },
 ];
 export const decorations = [
   { id: 'plush-bear', category: 'gifts', name: '크림 테디', detail: '포근한 곰 인형', target: 'floor', color: '#d5bfa0' },
@@ -30,7 +29,6 @@ export const decorations = [
     pattern: 'stripes', accent: '#e8acb4' },
   { id: 'pinecone', category: 'tree', name: '솔방울', target: 'tree', color: '#826044' },
   { id: 'topper', category: 'tree', name: '별 모양 꼭대기 장식', target: 'topper', color: '#d5ae58' },
-  { id: 'led', category: 'lights', name: 'LED 줄전구', target: 'tree', color: '#e9c46e' },
   { id: 'gift-round', category: 'gifts', name: '크림 원형 상자', target: 'floor', color: '#e9d5ae',
     wrap: { size: [.64, .40, .64], round: true, lid: '#efe1c3', ribbon: '#9d252c' } },
   { id: 'gift-square', category: 'gifts', name: '레드 도트 상자', target: 'floor', color: '#b92e30',
@@ -42,8 +40,9 @@ export const decorations = [
   { id: 'gift-tall', category: 'gifts', name: '아이보리 키 큰 상자', target: 'floor', color: '#e8d4a6',
     wrap: { size: [.40, .88, .35], lid: '#f2e2bf', ribbon: '#416447' } },
 ];
-// Keep existing window decorations renderable in saved rooms.
+// Keep the built-in lights and legacy room items available by ID.
 const retiredDecorations = [
+  { id: 'led', name: 'LED 줄전구', target: 'tree', color: '#ffffff' },
   { id: 'star-light', name: '별 모양 조명', target: 'window', color: '#e9c46e' },
   { id: 'snowflake', name: '눈송이 스티커', target: 'window', color: '#f1e6d1' },
   { id: 'paper-star', name: '종이 별', target: 'window', color: '#f1e6d1' },

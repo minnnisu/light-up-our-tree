@@ -1,4 +1,4 @@
-import { isPlazaFloor, plazaCanopy, plazaPosition, plazaWindow, storedPosition } from './plazaPlacement.js';
+import { canopyOuterRadius, isPlazaFloor, ledWrapCurve, plazaCanopy, plazaPosition, plazaWindow, storedPosition } from './plazaPlacement.js';
 import { TREE_PATH } from './sharedProtocol.js';
 import { useSharedRoom } from './useSharedRoom.js';
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -14,6 +14,12 @@ import { buildPlaza } from './plaza';
 
 const DEFAULT_BRIGHTNESS = 30;
 const REFERENCE_BRIGHTNESS = 70;
+
+function decorationScale(id) {
+  const { target } = decorationById[id];
+  return target === 'tree' || target === 'topper' ? 1.2 : 1;
+}
+
 function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
   const host = useRef();
   useEffect(() => {
@@ -35,6 +41,11 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     ctrl.maxPolarAngle = 1.54;
 
     const plaza = buildPlaza(s);
+    const ledScale = decorationScale('led');
+    const ledCurve = ledWrapCurve(canopyOuterRadius(plaza.foliage), ledScale);
+    const stringLights = createDecoration('led', true, ledCurve);
+    stringLights.scale.setScalar(ledScale);
+    s.add(stringLights);
     ctrl.maxDistance = plaza.orbitLimit;
     const mobileLayout = window.matchMedia('(max-width: 800px)');
     function resetCamera() {
@@ -127,7 +138,8 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     function animatePlacement(time) {
       for (const [group, start] of settling) {
         const progress = reducedMotion.matches ? 1 : Math.min(1, (time - start) / 240);
-        group.scale.setScalar(1 - .23 * (1 - progress) ** 2 + .06 * Math.sin(Math.PI * progress));
+        const bounce = 1 - .23 * (1 - progress) ** 2 + .06 * Math.sin(Math.PI * progress);
+        group.scale.setScalar(decorationScale(group.userData.decorationId) * bounce);
         r.shadowMap.needsUpdate = true;
         if (progress === 1) settling.delete(group);
       }
@@ -172,7 +184,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       if (occlusion && occlusion.distance < hit.distance) return;
       picked = hit.object;
       while (picked.parent !== s) picked = picked.parent;
-      if (settling.delete(picked)) picked.scale.setScalar(1);
+      if (settling.delete(picked)) picked.scale.setScalar(decorationScale(picked.userData.decorationId));
       picked.userData.originalScale = picked.scale.clone();
       picked.scale.multiplyScalar(1.12);
       onSelected(true);
@@ -206,17 +218,22 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       if (ornament) sharedOrnaments.set(ornament.id, ornament);
       sharedSceneDirty = true;
     }
+    function createSceneDecoration(kind) {
+      const group = createDecoration(kind);
+      group.scale.setScalar(decorationScale(kind));
+      return group;
+    }
     function addDecoration(kind, stored, animate, previewPoint) {
       const item = decorationById[kind];
       const point = previewPoint ?? plazaPosition(item, stored, treeSurfaceAt);
-      const group = createDecoration(kind);
+      const group = createSceneDecoration(kind);
       group.userData.target = item.target;
       if (item.hangs) group.rotation.y = Math.atan2(point.x, point.z);
       if (kind === 'topper' && topper) removeGroup(topper);
       register(group, point);
       if (kind === 'topper') topper = group;
       if (animate && !reducedMotion.matches) {
-        group.scale.setScalar(.77);
+        group.scale.multiplyScalar(.77);
         settling.set(group, performance.now());
       }
       return group;
@@ -229,7 +246,8 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         sharedGroups.delete(id);
       }
       for (const { id, kind, x, y, z } of sharedOrnaments.values()) {
-        if (sharedGroups.has(id)) continue;
+        // Older rooms may still contain placed LEDs. The tree already has its own strand.
+        if (kind === 'led' || sharedGroups.has(id)) continue;
         const group = addDecoration(kind, new T.Vector3(x, y, z), !sharedSnapshot);
         group.userData.sharedId = id;
         sharedGroups.set(id, group);
@@ -283,19 +301,16 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         ctrl.update();
       }
     }
-    function choose(id) {
-      frameWindow(id !== null && decorationById[id].target === 'window');
-      clearPicked();
-      selected = id;
+    function clearPreview() {
       if (preview) {
         preview.removeFromParent();
         disposeDecoration(preview);
         preview = null;
       }
-      r.domElement.style.cursor = id === null ? 'grab' : 'crosshair';
-      if (id === null) return;
-      preview = createDecoration(id);
-      if (decorationById[id].target === 'window') previewBounds.setFromObject(preview).expandByScalar(.04);
+    }
+    function createPreview(id) {
+      clearPreview();
+      preview = createSceneDecoration(id);
       preview.traverse(object => {
         if (!object.material) return;
         object.material.transparent = true;
@@ -305,9 +320,20 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       preview.visible = false;
       s.add(preview);
     }
+    function choose(id) {
+      frameWindow(id !== null && decorationById[id].target === 'window');
+      clearPicked();
+      selected = id;
+      clearPreview();
+      r.domElement.style.cursor = id === null ? 'grab' : 'crosshair';
+      if (id === null) return;
+      createPreview(id);
+      if (decorationById[id].target === 'window') previewBounds.setFromObject(preview).expandByScalar(.04);
+    }
     function move(e) {
       if (selected === null) return;
       const placement = locate(e);
+      if (!preview) return;
       preview.visible = !!placement;
       if (placement) preview.position.copy(placement.point);
     }
@@ -403,6 +429,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         disposeDecoration(preview);
       }
       ornaments.forEach(disposeDecoration);
+      disposeDecoration(stringLights);
       ctrl.dispose();
       keyLight.dispose();
       plaza.dispose();
@@ -423,7 +450,7 @@ export function App(){
   const viewToggle=useRef();
   const lastChoice=useRef(null);
   const [category,setCategory]=useState('tree');
-  const [selections,setSelections]=useState({tree:'ball-gold',lights:'led',gifts:'gift-round'});
+  const [selections,setSelections]=useState({tree:'ball-gold',gifts:'gift-round'});
   const [placing,setPlacing]=useState(false);
   const [viewing,setViewing]=useState(false);
   const [selectedOrnament,setSelectedOrnament]=useState(false);

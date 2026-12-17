@@ -2,6 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import { decorationById } from './decorationCatalog.js';
+import { ledWrapCurve } from './plazaPlacement.js';
 export { categories, decorations, decorationById } from './decorationCatalog.js';
 
 function wrappingTexture(color, { pattern, accent }) {
@@ -63,7 +64,7 @@ function roundParcelGeometry(radius, height, bevel) {
 }
 
 // Each decoration owns its geometries/materials so removing a group is safe.
-export function createDecoration(id, lit = true) {
+export function createDecoration(id, lit = true, ledCurve) {
   const item = decorationById[id];
   const group = id === 'tree-icicle' ? createTreeIcicle(.5, lit) : new T.Group();
   group.userData.decorationId = id;
@@ -72,8 +73,9 @@ export function createDecoration(id, lit = true) {
   const isBall = id.startsWith('ball-');
   const main = isBall
     ? new T.MeshPhysicalMaterial({
-      color: item.color, metalness: .18, roughness: .39,
-      clearcoat: .3, clearcoatRoughness: .28,
+      color: item.color, metalness: .18, roughness: .29,
+      clearcoat: .58, clearcoatRoughness: .20,
+      emissive: item.color, emissiveIntensity: .14,
     })
     : material(item.color, .12);
   const gold = material('#c6aa6d', .38), white = material('#f0e9da');
@@ -81,13 +83,6 @@ export function createDecoration(id, lit = true) {
   const luminous = material(lit ? '#fff0be' : '#817c71');
   luminous.emissive.set('#ffda9a'); luminous.emissiveIntensity = lit ? 1.35 : 0;
   luminous.userData.decorationLight = true;
-  const ledMaterials = id === 'led' ? ['#f4c542', '#cf4036', '#3eaa5a', '#527dd1'].map(color => {
-    const mat = material(color, 0);
-    mat.emissive.set(color);
-    mat.emissiveIntensity = lit ? 1.45 : 0;
-    mat.userData.decorationLight = true;
-    return mat;
-  }) : [];
   const mesh = (geometry, mat, x = 0, y = 0, z = 0) => {
     const m = new T.Mesh(geometry, mat); m.position.set(x, y, z);
     m.castShadow = m.receiveShadow = true; group.add(m); return m;
@@ -200,10 +195,18 @@ export function createDecoration(id, lit = true) {
     mesh(new T.SphereGeometry(.17,20,16),main,0,-.65);
     mesh(new T.CylinderGeometry(.035,.035,.04,8),gold,0,-.47);
   } else if (id === 'led') {
-    const points=[];
-    let bulbIndex = 0;
-    for(let i=0;i<=60;i++) {const x=(i/60-.5)*1.15,y=-.12*Math.cos(x*Math.PI/1.15);points.push([x,y,.03]);if(i%5===0){const b=mesh(new T.SphereGeometry(.026,8,6),ledMaterials[bulbIndex++%ledMaterials.length],x,y,.03);b.castShadow=false;}}
-    line(points);
+    main.metalness = 0;
+    main.emissive.set(item.color);
+    main.emissiveIntensity = lit ? 1.75 : 0;
+    main.userData.decorationLight = true;
+    const curve = ledCurve ?? ledWrapCurve(() => .6, 1);
+    const length = curve.getLength();
+    const intervals = Math.max(1, Math.round(length / .20));
+    const bulbs = new T.InstancedMesh(new T.SphereGeometry(.0468, 8, 6), main, intervals + 1);
+    const transform = new T.Matrix4();
+    curve.getSpacedPoints(intervals).forEach((point, i) => bulbs.setMatrixAt(i, transform.setPosition(point)));
+    group.add(bulbs);
+    mesh(new T.TubeGeometry(curve, Math.max(64, intervals * 3), .009, 5, false), wire);
   } else if (item.wrap) {
     const { size: [width, height, depth], round, pattern, lid, ribbon } = item.wrap;
     const lidHeight = .074;
@@ -259,7 +262,7 @@ export function createDecoration(id, lit = true) {
   }
   // Dispose unused materials as well as those attached to meshes.
   const used=new Set(group.children.map(child=>child.material));
-  for(const mat of [main,gold,white,wire,luminous,...ledMaterials]) if(!used.has(mat))mat.dispose();
+  for(const mat of [main,gold,white,wire,luminous]) if(!used.has(mat))mat.dispose();
   return group;
 }
 export function disposeDecoration(group) {
