@@ -96,7 +96,8 @@ test('23 simultaneous editors converge, including after reconnect and duplicate 
     assert.equal(presence.count, players.length);
   }
 
-  const additions = players.map((_, index) => add('ball-gold', [index / 100, 2, .3]));
+  const kinds = ['ball-gold', 'tree-candy-cane', 'tree-bell', 'tree-ribbon', 'tree-gingerbread'];
+  const additions = players.map((_, index) => add(kinds[index % kinds.length], [index / 100, 2, .3]));
   const started = performance.now();
   players.forEach((player, index) => player.send(additions[index]));
   const changes = await Promise.all(players.map(async player => {
@@ -126,7 +127,9 @@ test('23 simultaneous editors converge, including after reconnect and duplicate 
   assert.equal(latestStar.removedId, initialStar.ornament.id);
 
   const editor = connect(t, origin);
-  assert.equal((await editor.next('snapshot')).ornaments.length, players.length + 1);
+  const restored = (await editor.next('snapshot')).ornaments;
+  assert.equal(restored.length, players.length + 1);
+  assert.deepEqual(new Set(restored.map(ornament => ornament.kind)), new Set([...kinds, 'topper']));
   await Promise.all(players.map(player => player.close()));
   const remove = { type: 'remove', requestId: crypto.randomUUID(), id: first[0].ornament.id };
   editor.send(remove);

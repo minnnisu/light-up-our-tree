@@ -123,6 +123,77 @@ export function createDecoration(id, lit = true, ledCurve) {
   } else if (isBall) {
     mesh(new T.SphereGeometry(.19, 24, 18), main);
     mesh(new T.CylinderGeometry(.04,.04,.05,8), gold,0,.22);
+  } else if (id === 'tree-candy-cane') {
+    const points = [[-.042, -.36, .10], [-.042, -.16, .10], [-.042, -.101, .10],
+      [-.017, -.051, .10], [.031, -.044, .10], [.070, -.074, .10], [.075, -.119, .10]];
+    const curve = new T.CatmullRomCurve3(points.map(point => new T.Vector3(...point)));
+    const radialSegments = 12;
+    const indexedTube = new T.TubeGeometry(curve, 48, .029, radialSegments, false);
+    const tube = indexedTube.toNonIndexed();
+    indexedTube.dispose();
+    const colors = new Float32Array(tube.attributes.position.count * 3);
+    // Shift the stripe along the tube and around its circumference.
+    for (let segment = 0; segment < 48; segment++) {
+      for (let side = 0; side < radialSegments; side++) {
+        const stripe = (segment + side) % 12 < 6 ? main.color : white.color;
+        const faceStart = (segment * radialSegments + side) * 6;
+        for (let vertex = 0; vertex < 6; vertex++) stripe.toArray(colors, (faceStart + vertex) * 3);
+      }
+    }
+    tube.setAttribute('color', new T.BufferAttribute(colors, 3));
+    const striped = new T.MeshStandardMaterial({ vertexColors: true, roughness: main.roughness });
+    mesh(tube, striped);
+    mesh(new T.SphereGeometry(.029, 12, 8), white, ...points[0]);
+    mesh(new T.SphereGeometry(.029, 12, 8), white, ...points.at(-1));
+    line([[0, 0, -.06], [.01, -.02, .04], [.018, -.045, .10]], gold, .007);
+  } else if (id === 'tree-bell') {
+    main.metalness = .35;
+    main.roughness = .27;
+    main.emissive.copy(main.color);
+    main.emissiveIntensity = .09;
+    const profile = [
+      [0, -.07], [.054, -.081], [.088, -.112], [.105, -.216],
+      [.146, -.283], [.145, -.3], [.124, -.3], [.085, -.226],
+      [.067, -.129], [0, -.099],
+    ];
+    mesh(new T.LatheGeometry(profile.reverse().map(point => new T.Vector2(...point)), 36), main, 0, 0, .10);
+    const rim = mesh(new T.TorusGeometry(.138, .013, 8, 36), gold, 0, -.293, .10);
+    rim.rotation.x = Math.PI / 2;
+    mesh(new T.SphereGeometry(.031, 14, 10), gold, 0, -.311, .10);
+    line([[0, 0, -.06], [0, -.027, .04], [0, -.076, .10]], gold, .010);
+  } else if (id === 'tree-ribbon') {
+    main.metalness = 0;
+    main.roughness = .9;
+    for (const side of [-1, 1]) {
+      const loop = mesh(new T.SphereGeometry(1, 18, 12), main, side * .084, -.117, .10);
+      loop.scale.set(.102, .067, .030);
+      loop.rotation.z = side * .35;
+      const tail = new T.Shape();
+      tail.moveTo(side * .023, -.145);
+      tail.lineTo(side * .070, -.145);
+      tail.quadraticCurveTo(side * .077, -.255, side * .125, -.319);
+      tail.lineTo(side * .077, -.296);
+      tail.lineTo(side * .058, -.328);
+      tail.quadraticCurveTo(side * .025, -.25, side * .023, -.145);
+      mesh(new T.ExtrudeGeometry(tail, { depth: .012, bevelEnabled: false }), main, 0, 0, .088);
+    }
+    mesh(new RoundedBoxGeometry(.076, .080, .064, 3, .021), main, 0, -.131, .12);
+    line([[0, 0, -.06], [0, -.036, .041], [0, -.107, .09]], gold, .007);
+  } else if (id === 'tree-gingerbread') {
+    const cookie = new T.Shape();
+    cookie.moveTo(-.036, -.145);
+    cookie.bezierCurveTo(-.12, -.038, .12, -.038, .036, -.145);
+    cookie.bezierCurveTo(.21, -.135, .155, -.228, .061, -.205);
+    cookie.bezierCurveTo(.075, -.264, .153, -.341, .071, -.349);
+    cookie.quadraticCurveTo(.039, -.35, 0, -.279);
+    cookie.quadraticCurveTo(-.039, -.35, -.071, -.349);
+    cookie.bezierCurveTo(-.153, -.341, -.075, -.264, -.061, -.205);
+    cookie.bezierCurveTo(-.155, -.228, -.21, -.135, -.036, -.145);
+    mesh(new T.ExtrudeGeometry(cookie, { depth: .038, bevelSize: .008, bevelThickness: .006, bevelSegments: 2 }), main, 0, 0, .077);
+    for (const x of [-.022, .022]) mesh(new T.SphereGeometry(.009, 10, 8), white, x, -.099, .122);
+    line([[-.022, -.117, .122], [0, -.125, .122], [.022, -.117, .122]], white, .005);
+    for (const y of [-.176, -.214]) mesh(new T.SphereGeometry(.012, 10, 8), white, 0, y, .122);
+    line([[0, 0, -.06], [0, -.024, .045], [0, -.059, .10]], gold, .007);
   } else if (id.startsWith('tree-stocking')) {
     main.metalness = 0;
     main.roughness = .88;
