@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Raycaster, Mesh, MeshBasicMaterial, Vector3 } from 'three';
-import { decorationById } from '../src/decorationCatalog.js';
-import { floorBounds, floorY, topperCoordinates, treeBase, treeTip, treeX, windowOpening } from '../src/placement.js';
+import { decorationById, decorations } from '../src/decorationCatalog.js';
+import { floorBounds, floorY, plinthTop, topperCoordinates, treeBase, treeTip, treeX, windowOpening } from '../src/placement.js';
 import { isPlazaFloor, plazaCanopy, plazaPosition, plinthRadius, storedPosition, treeLightPositions } from '../src/plazaPlacement.js';
 import { createPlazaTree } from '../src/plazaTree.js';
 
@@ -40,6 +40,15 @@ test('the wider plinth keeps saved gifts visible and accepts new gifts on the ne
   const paving = new Vector3(0, 0, plinthRadius + .20);
   assert.ok(isPlazaFloor(paving));
   assert.ok(plazaPosition(gift, storedPosition(gift, paving)).distanceTo(paving) < 1e-10);
+});
+
+test('each gift keeps its raised placement through a storage round trip', () => {
+  for (const item of decorations.filter(item => item.category === 'gifts')) {
+    const point = new Vector3(1.2, plinthTop, 2.4);
+    const stored = storedPosition(item, point);
+    assert.deepEqual(stored.toArray(), point.toArray());
+    assert.deepEqual(plazaPosition(item, stored).toArray(), point.toArray());
+  }
 });
 
 test('23 tree anchors resolve on the new surfaces and keep their height and angle when stored again', () => {

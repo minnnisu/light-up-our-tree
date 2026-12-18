@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { unstable_startWorker } from 'wrangler';
-import { topperCoordinates } from '../src/placement.js';
+import { floorY, plinthTop, topperCoordinates } from '../src/placement.js';
 import { TREE_PATH, TREE_SOCKET_PATH } from '../src/sharedProtocol.js';
 import { WISH_KIND } from '../src/wish.js';
 
@@ -52,6 +52,41 @@ function connect(t, origin) {
 function add(kind = 'ball-gold', [x, y, z] = [0, 2, .3]) {
   return { type: 'add', requestId: crypto.randomUUID(), kind, x, y, z };
 }
+
+test('gifts sync and survive reconnect when placed on the plinth', async t => {
+  const origin = await runWorker(t);
+  const sender = connect(t, origin);
+  await sender.next('snapshot');
+  const viewer = connect(t, origin);
+  await viewer.next('snapshot');
+
+  const raised = add('gift-luminous-rose-gold', [0, plinthTop, 2.9]);
+  const otherGift = add('gift-luminous-silver', [2.7, plinthTop, 0]);
+  const saved = [];
+  for (const edit of [raised, otherGift]) {
+    sender.send(edit);
+    const change = await sender.next('change');
+    assert.deepEqual(await viewer.next('change'), change);
+    const { kind, x, y, z } = change.ornament;
+    assert.equal(kind, edit.kind);
+    assert.deepEqual([x, y, z], [edit.x, edit.y, edit.z]);
+    saved.push(change.ornament);
+  }
+  for (const [client, edit] of [
+    [sender, add('gift-luminous-rose-gold', [1, floorY, 3])],
+    [viewer, add('plush-bear', [1, plinthTop, 2])],
+    [viewer, add('gift-square', [0, plinthTop, 0])],
+    [viewer, add('gift-square', [5, plinthTop, 0])],
+  ]) {
+    client.send(edit);
+    assert.equal((await client.next('error')).code, 'invalid');
+  }
+  await viewer.close();
+  const rejoined = connect(t, origin);
+  const { ornaments } = await rejoined.next('snapshot');
+  assert.equal(ornaments.length, saved.length);
+  for (const ornament of saved) assert.deepEqual(ornaments.find(item => item.id === ornament.id), ornament);
+});
 
 test('the root and legacy links open the only public tree', async t => {
   const origin = await runWorker(t);

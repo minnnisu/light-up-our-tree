@@ -7,6 +7,9 @@ export const categories = [
   { id: 'stockings', name: '양말' },
   { id: 'gifts', name: '선물' },
 ];
+const warmGiftWrap = { size: [1.02, .96, .96], lid: '#eee0c9', glow: '#fff1d8' };
+const coolGiftWrap = { size: [1, .89, .95], lid: '#e3eaf3', glow: '#eef5ff' };
+
 export const decorations = [
   { id: 'ball-gold', category: 'balls', name: '샴페인 골드', detail: '볼 오너먼트', target: 'tree', color: '#d5ae58' },
   { id: 'ball-pearl', category: 'balls', name: '스노우 펄', detail: '볼 오너먼트', target: 'tree', color: '#f1e6d1', sceneScale: 1.44 },
@@ -37,6 +40,25 @@ export const decorations = [
     pattern: 'stripes', accent: '#e8acb4' },
   { id: 'pinecone', category: 'ornaments', name: '솔방울', target: 'tree', color: '#af8849' },
   { id: 'topper', category: 'ornaments', name: '별 모양 꼭대기 장식', target: 'topper', color: '#d5ae58' },
+  { id: 'gift-luminous-gold', category: 'gifts', name: '샴페인 골드 발광 상자', target: 'floor', color: '#eee0c9',
+    wrap: { ...warmGiftWrap, ribbon: '#a47b39' } },
+  { id: 'gift-luminous-silver', category: 'gifts', name: '프로스트 실버 발광 상자', target: 'floor', color: '#e3eaf3',
+    wrap: { ...coolGiftWrap, ribbon: '#8893a4' } },
+  { id: 'gift-luminous-rose-gold', category: 'gifts', name: '로즈 골드 발광 상자', target: 'floor', color: '#eee0c9',
+    wrap: { ...warmGiftWrap, ribbon: '#b77d73' } },
+  { id: 'gift-luminous-pearl-ivory', category: 'gifts', name: '펄 아이보리 발광 상자', target: 'floor', color: '#e3eaf3',
+    wrap: { ...coolGiftWrap, ribbon: '#cfc2aa' } },
+  { id: 'gift-luminous-bronze', category: 'gifts', name: '브론즈 발광 상자', target: 'floor', color: '#eee0c9',
+    wrap: { ...warmGiftWrap, ribbon: '#8c5935' } },
+];
+// Keep the built-in lights and legacy room items available by ID.
+const retiredDecorations = [
+  { id: 'gift-led-gold', category: 'gifts', name: '골드 리본 LED 상자', target: 'floor', color: '#a0221d',
+    wrap: { size: [.48, .46, .46], lid: '#a73024', ribbon: '#c89b3e', illuminated: true } },
+  { id: 'gift-led-navy', category: 'gifts', name: '네이비 리본 LED 상자', target: 'floor', color: '#a0221d',
+    wrap: { size: [.64, .62, .60], lid: '#a73024', ribbon: '#344671', illuminated: true } },
+  { id: 'gift-led-green', category: 'gifts', name: '그린 리본 LED 상자', target: 'floor', color: '#a0221d',
+    wrap: { size: [.78, .76, .72], lid: '#a73024', ribbon: '#355b40', illuminated: true } },
   { id: 'gift-round', category: 'gifts', name: '크림 원형 상자', target: 'floor', color: '#e9d5ae',
     wrap: { size: [.64, .40, .64], round: true, lid: '#efe1c3', ribbon: '#9d252c' } },
   { id: 'gift-square', category: 'gifts', name: '레드 도트 상자', target: 'floor', color: '#b92e30',
@@ -47,9 +69,6 @@ export const decorations = [
     wrap: { size: [.48, .43, .46], pattern: 'stripes', accent: '#e47766', lid: '#bd4645', ribbon: '#e8cd8d' } },
   { id: 'gift-tall', category: 'gifts', name: '아이보리 키 큰 상자', target: 'floor', color: '#e8d4a6',
     wrap: { size: [.40, .88, .35], lid: '#f2e2bf', ribbon: '#416447' } },
-];
-// Keep the built-in lights and legacy room items available by ID.
-const retiredDecorations = [
   { id: 'plush-bear', name: '크림 테디', detail: '포근한 곰 인형', target: 'floor', color: '#d5bfa0' },
   { id: 'plush-bunny', name: '스노우 버니', detail: '긴 귀 토끼 인형', target: 'floor', color: '#eee7da' },
   { id: 'plush-deer', name: '윈터 루돌프', detail: '작은 순록 인형', target: 'floor', color: '#b89b7c' },

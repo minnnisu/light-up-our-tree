@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { decorationById } from '../src/decorationCatalog.js';
 import {
-  floorBounds, floorY, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
+  floorBounds, floorY, isPlinthGiftPosition, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
 } from '../src/placement.js';
 import { TREE_PATH, TREE_SOCKET_PATH, uuidV4 } from '../src/sharedProtocol.js';
 import { normalizeWish, validWish, WISH_KIND } from '../src/wish.js';
@@ -44,14 +44,16 @@ function takeToken(bucket, now, capacity, perSecond) {
 
 function validPosition(kind, x, y, z) {
   if (![x, y, z].every(Number.isFinite)) return false;
+  const item = decorationById[kind];
   const radius = Math.hypot(x - treeX, z);
   const tolerance = .001;
-  switch (decorationById[kind].target) {
+  switch (item.target) {
     case 'topper':
       return topperCoordinates.every((coordinate, index) => Math.abs(coordinate - [x, y, z][index]) < tolerance);
     case 'tree':
       return y >= treeBase - .3 && y <= treeTip + .3 && radius <= treeFootprint + .3;
     case 'floor':
+      if (item.category === 'gifts') return isPlinthGiftPosition(item, x, y, z);
       return Math.abs(y - floorY) < tolerance && x >= floorBounds.left && x <= floorBounds.right
         && z >= floorBounds.back && z <= floorBounds.front && radius > treeFootprint;
     case 'window':

@@ -1,6 +1,7 @@
 import { MathUtils, Raycaster, Vector3 } from 'three';
 import {
-  floorBounds, floorY, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
+  floorBounds, floorY, isPlinthGiftPosition, plinthTop, plinthWidthScale,
+  topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
 } from './placement.js';
 import { canopyRadius } from './treeProfile.js';
 
@@ -9,8 +10,6 @@ export const plazaLayoutScale = 1.12;
 export const firHeight = 7.58;
 export const centerpieceHeightScale = 1.30;
 export const centerpieceWidthScale = 1.12;
-export const plinthTop = .34;
-export const plinthWidthScale = 1.30;
 // The outer corners of the rim blocks extend past the circular stone body.
 export const plinthRadius = Math.hypot(3.03 + .36 / 2, .55 / 2) * plinthWidthScale;
 export const plazaCanopy = {
@@ -121,6 +120,9 @@ export function plazaPosition(item, stored, surfaceAt) {
     case 'window':
       return mapWindow(stored, windowOpening, plazaWindow);
     case 'floor': {
+      if (isPlinthGiftPosition(item, stored.x, stored.y, stored.z)) {
+        return new Vector3(stored.x, plinthTop, stored.z);
+      }
       const point = new Vector3(floorXToPlaza(stored.x), 0, stored.z * plazaFloorScale);
       const distance = point.length();
       // Keep existing gifts visible where the wider base now overlaps their anchors.
@@ -148,6 +150,9 @@ export function storedPosition(item, point) {
     case 'window':
       return mapWindow(point, plazaWindow, windowOpening);
     case 'floor':
+      if (isPlinthGiftPosition(item, point.x, point.y, point.z)) {
+        return new Vector3(point.x, plinthTop, point.z);
+      }
       return new Vector3(floorXToStored(point.x), floorY, point.z / plazaFloorScale);
   }
 }

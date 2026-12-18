@@ -2,7 +2,8 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPlazaTree, lathe, seededRandom } from './plazaTree.js';
-import { firHeight, plazaLayoutScale, plinthRadius, plinthTop, plinthWidthScale } from './plazaPlacement.js';
+import { plinthStoneRadius, plinthTop, plinthWidthScale } from './placement.js';
+import { firHeight, plazaLayoutScale, plinthRadius } from './plazaPlacement.js';
 
 export function buildPlaza(scene) {
   const random = seededRandom(581);
@@ -86,7 +87,6 @@ export function buildPlaza(scene) {
   const snow = material('#e0d7f4');
   const drift = material('#bcc0e2');
   const wood = material('#855339');
-  const gold = material('#e6a84e', { metalness: .16, roughness: .49 });
   const dark = material('#453749');
   const red = material('#ac4239');
   const pine = material('#355d4b');
@@ -340,7 +340,9 @@ export function buildPlaza(scene) {
   const rim = material('#bca299');
   const base = group(0, 0, 0);
   base.scale.set(plinthWidthScale, 1, plinthWidthScale);
-  mesh(lathe([[0, .02], [3.05, .02], [3.15, .08], [3.15, .26], [3.05, plinthTop], [0, plinthTop]], 70),
+  const plinthStone = mesh(lathe([
+    [0, .02], [plinthStoneRadius, .02], [3.15, .08], [3.15, .26], [plinthStoneRadius, plinthTop], [0, plinthTop],
+  ], 70),
     plinth, base, 0, 0, 0);
   for (let i = 0; i < 34; i++) {
     const a = i * Math.PI * 2 / 34;
@@ -353,32 +355,8 @@ export function buildPlaza(scene) {
   const tree = createPlazaTree();
   const boughs = mesh(tree.foliage, material('#ffffff', { vertexColors: true }), root, 0, 0, 0);
   const treeSnow = mesh(tree.snow, snow, root, 0, 0, 0);
-  mesh(tree.trunk, wood, root, 0, 0, 0);
+  const trunk = mesh(tree.trunk, wood, root, 0, 0, 0);
   const foliage = [boughs, treeSnow];
-
-  function gift(parent, x, y, z, size, mat, ribbon, angle) {
-    const parcel = group(x, y, z, parent);
-    parcel.rotation.y = angle;
-    box(parcel, mat, 0, size * .40, 0, size, size * .80, size * .87);
-    box(parcel, mat, 0, size * .79, 0, size * 1.06, size * .16, size * .92);
-    box(parcel, ribbon, 0, size * .44, 0, size * .19, size * .88, size * .93);
-    box(parcel, ribbon, 0, size * .44, 0, size * 1.07, size * .88, size * .15);
-    for (const direction of [-1, 1]) {
-      blob(parcel, ribbon, direction * size * .18, size * .94, 0,
-        size * .23, size * .083, size * .093).rotation.z = direction * .43;
-    }
-  }
-  // Scale the parcel spacing with the base and keep the boxes at their original size.
-  const giftPositions = [[-2.31, 1.21, .72, red, .13], [-1.91, 1.77, .53, pine, -.14],
-    [2.27, 1.42, .81, red, -.15]];
-  for (const [x, z, size, color, angle] of giftPositions) {
-    gift(root, x * plinthWidthScale, .35, z * plinthWidthScale, size, color, gold, angle);
-  }
-  const parcelSnow = instances(snowMound, snow, [
-    { x: -2.05, y: .34, z: 1.44, scale: [.91, .13, .45], rotation: -.96 },
-    { x: 2.15, y: .34, z: 1.33, scale: [.69, .12, .46], rotation: 1.02 },
-  ]);
-  base.add(parcelSnow);
 
   function warmLight(x, y, z, intensity, distance) {
     const light = new T.PointLight('#ff9e54', intensity, distance, 2);
@@ -394,7 +372,7 @@ export function buildPlaza(scene) {
     const angle = lightsGifts ? T.MathUtils.degToRad(i === 1 ? 55 : -55) : i * Math.PI * 2 / treeFillCount;
     const radius = lightsGifts ? 4.45 : treeFillRadius;
     const height = lightsGifts ? 1.45 : .72;
-    warmLight(Math.sin(angle) * radius, height, Math.cos(angle) * radius, 2.8, 4.8);
+    warmLight(Math.sin(angle) * radius, height, Math.cos(angle) * radius, 1.65, 4.8);
   }
 
   const firNear = createPlazaTree({ detail: 'nearby', snowPatches: 11 });
@@ -651,7 +629,8 @@ export function buildPlaza(scene) {
   root.updateMatrixWorld(true);
   return {
     foliage,
-    plinth: base,
+    plinthStone,
+    floorObstacles: [...foliage, trunk, base],
     orbitLimit,
     setSnowmanFill(strength) {
       snowmanSnow.emissiveIntensity = .18 * strength;

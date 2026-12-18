@@ -1,4 +1,5 @@
 import { isPlazaFloor, plazaCanopy, plazaPosition, storedPosition, treeLightPositions } from './plazaPlacement.js';
+import { isPlinthGiftPosition } from './placement.js';
 import { TREE_PATH } from './sharedProtocol.js';
 import { useSharedRoom } from './useSharedRoom.js';
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -282,11 +283,18 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         if (!hit) return null;
         hitPoint = hit.point;
       } else {
-        hitPoint = ray.ray.intersectPlane(groundPlane, new T.Vector3());
-        if (!hitPoint || !isPlazaFloor(hitPoint)) return null;
-        // Reject paving hidden behind the tree or the raised base.
-        const foregroundHit = ray.intersectObjects([...plaza.foliage, plaza.plinth])[0];
-        if (foregroundHit && foregroundHit.distance < ray.ray.origin.distanceTo(hitPoint)) return null;
+        const foregroundHit = ray.intersectObjects(plaza.floorObstacles)[0];
+        if (item.category === 'gifts') {
+          if (!foregroundHit) return null;
+          const { object, face, point } = foregroundHit;
+          if (object !== plaza.plinthStone || face.normal.y < .99
+            || !isPlinthGiftPosition(item, point.x, point.y, point.z)) return null;
+          hitPoint = point;
+        } else {
+          hitPoint = ray.ray.intersectPlane(groundPlane, new T.Vector3());
+          if (!hitPoint || !isPlazaFloor(hitPoint)
+            || (foregroundHit && foregroundHit.distance < ray.ray.origin.distanceTo(hitPoint))) return null;
+        }
       }
       const stored = storedPosition(item, hitPoint);
       const point = plazaPosition(item, stored, treeSurfaceAt);
@@ -306,7 +314,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       preview.traverse(object => {
         if (!object.material) return;
         object.material.transparent = true;
-        object.material.opacity = .55;
+        object.material.opacity *= .55;
         object.material.depthWrite = false;
       });
       preview.visible = false;
@@ -501,6 +509,7 @@ export function App(){
   const item=decorationById[type];
   const placementText=item.target==='topper'
     ? '트리를 누르면 꼭대기에 별을 달아요'
+    : item.category==='gifts' ? '트리 아래 회색 받침대의 빈 곳을 눌러주세요'
     : ({floor:'광장 바닥',tree:'트리'}[item.target])+'의 원하는 위치를 눌러주세요';
 
   useLayoutEffect(()=>{
