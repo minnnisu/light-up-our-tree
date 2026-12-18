@@ -1,5 +1,5 @@
 import { isPlazaFloor, plazaCanopy, plazaPosition, storedPosition, treeLightPositions } from './plazaPlacement.js';
-import { isPlinthGiftPosition } from './placement.js';
+import { isPlinthGiftPosition, topperCoordinates } from './placement.js';
 import { TREE_PATH } from './sharedProtocol.js';
 import { useSharedRoom } from './useSharedRoom.js';
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
@@ -292,7 +292,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       setRay(e);
       const item = decorationById[selected];
       let hitPoint;
-      if (item.target === 'tree' || item.target === 'topper') {
+      if (item.target === 'tree') {
         const hit = ray.intersectObjects(plaza.foliage)[0];
         if (!hit) return null;
         hitPoint = hit.point;
@@ -353,6 +353,21 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         preview.scale.setScalar(decorationScale(selected, placement.stored));
       }
     }
+    function placeDecoration(kind, stored, point, wish) {
+      if (sharedConnection) {
+        const { x, y, z } = stored;
+        if (!sharedConnection.current?.submit({ type: 'add', kind, x, y, z, wish })) return;
+        choose(null);
+        onCancel();
+        return;
+      }
+      addDecoration(kind, stored, true, point, wish);
+      choose(null);
+      onPlaced();
+    }
+    function placeTopper() {
+      placeDecoration('topper', new T.Vector3(...topperCoordinates));
+    }
     function press(e){down={x:e.clientX,y:e.clientY,id:e.pointerId};}
     function release(e) {
       if (!down || e.pointerId !== down.id) return;
@@ -365,22 +380,13 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       }
       const placement = locate(e);
       if (!placement) return;
-      if (sharedConnection) {
-        const { x, y, z } = placement.stored;
-        if (!sharedConnection.current?.submit({ type: 'add', kind: selected, x, y, z, wish: selectedWish })) return;
-        choose(null);
-        onCancel();
-        return;
-      }
-      addDecoration(selected, placement.stored, true, placement.point, selectedWish);
-      choose(null);
-      onPlaced();
+      placeDecoration(selected, placement.stored, placement.point, selectedWish);
     }
     function leave(){if(preview)preview.visible=false;}
     function cancel(){down=null;}
     function key(e){if(e.key==='Escape'){clearPicked();if(selected!==null){choose(null);onCancel();}}}
     r.domElement.addEventListener('pointermove',move);r.domElement.addEventListener('pointerdown',press);r.domElement.addEventListener('pointerup',release);r.domElement.addEventListener('pointerleave',leave);r.domElement.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key);
-    api.current = { choose, removePicked, clearPicked, applySnapshot, applyChange, setBrightness, reset: resetCamera,
+    api.current = { choose, placeTopper, removePicked, clearPicked, applySnapshot, applyChange, setBrightness, reset: resetCamera,
       save: () => {
         composer.render();
         const download = document.createElement('a');
@@ -521,9 +527,7 @@ export function App(){
   const categoryItems=decorations.filter(d=>d.category===category);
   const type=selections[category] ?? categoryItems[0].id;
   const item=decorationById[type];
-  const placementText=item.target==='topper'
-    ? '트리를 누르면 꼭대기에 별을 달아요'
-    : item.category==='gifts' ? '트리 아래 회색 받침대의 빈 곳을 눌러주세요'
+  const placementText=item.category==='gifts' ? '트리 아래 회색 받침대의 빈 곳을 눌러주세요'
     : ({floor:'광장 바닥',tree:'트리'}[item.target])+'의 원하는 위치를 눌러주세요';
 
   useLayoutEffect(()=>{
@@ -565,6 +569,10 @@ export function App(){
   }
 
   function select(id,button){
+    if (id === 'topper') {
+      api.current.placeTopper();
+      return;
+    }
     lastChoice.current={
       button,
       list:choices.current,
