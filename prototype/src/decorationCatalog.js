@@ -8,9 +8,6 @@ export const categories = [
   { id: 'gifts', name: '선물' },
 ];
 export const decorations = [
-  { id: 'plush-bear', category: 'gifts', name: '크림 테디', detail: '포근한 곰 인형', target: 'floor', color: '#d5bfa0' },
-  { id: 'plush-bunny', category: 'gifts', name: '스노우 버니', detail: '긴 귀 토끼 인형', target: 'floor', color: '#eee7da' },
-  { id: 'plush-deer', category: 'gifts', name: '윈터 루돌프', detail: '작은 순록 인형', target: 'floor', color: '#b89b7c' },
   { id: 'ball-gold', category: 'balls', name: '샴페인 골드', detail: '볼 오너먼트', target: 'tree', color: '#d5ae58' },
   { id: 'ball-pearl', category: 'balls', name: '스노우 펄', detail: '볼 오너먼트', target: 'tree', color: '#f1e6d1', sceneScale: 1.44 },
   { id: 'ball-silver', category: 'balls', name: '실버 글라스', detail: '볼 오너먼트', target: 'tree', color: '#bfc9c6' },
@@ -53,6 +50,9 @@ export const decorations = [
 ];
 // Keep the built-in lights and legacy room items available by ID.
 const retiredDecorations = [
+  { id: 'plush-bear', name: '크림 테디', detail: '포근한 곰 인형', target: 'floor', color: '#d5bfa0' },
+  { id: 'plush-bunny', name: '스노우 버니', detail: '긴 귀 토끼 인형', target: 'floor', color: '#eee7da' },
+  { id: 'plush-deer', name: '윈터 루돌프', detail: '작은 순록 인형', target: 'floor', color: '#b89b7c' },
   { id: 'led', name: 'LED 줄전구', target: 'tree', color: '#ffffff' },
   { id: 'star-light', name: '별 모양 조명', target: 'window', color: '#e9c46e' },
   { id: 'snowflake', name: '눈송이 스티커', target: 'window', color: '#f1e6d1' },
