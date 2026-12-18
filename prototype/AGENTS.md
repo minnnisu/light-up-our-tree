@@ -42,6 +42,7 @@ Render tree ornaments and the topper at 120% of their model size by default. Use
 Vary each tree ornament's size by up to 18% around its catalog size using its saved anchor so the preview, shared clients, and reloads agree.
 
 Keep the wish ornament's white disc at its current model radius of 0.25. Improve lettering legibility within the existing disc dimensions. The printed 3D face should respond to the plaza lighting.
+Keep the wish ornament's emissive intensities at 0.75 for the white disc and 0.60 for the printed face.
 
 Use champagne gold and silver as the tree ornament palette. Give the ornaments reflective finishes, with fine glitter on the gold and silver glitter balls. Keep their colors visible against the dark tree at the default brightness.
 

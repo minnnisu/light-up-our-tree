@@ -300,7 +300,7 @@ export function createDecoration(id, lit = true, wish) {
     const centerZ = .08;
     main.metalness = 0;
     main.emissive.set('#ffebc6');
-    main.emissiveIntensity = .22;
+    main.emissiveIntensity = .75;
     const disc = mesh(new T.CylinderGeometry(radius, radius, .044, 48), main, 0, centerY, centerZ);
     disc.rotation.x = Math.PI / 2;
     mesh(new T.CylinderGeometry(.025, .03, .035, 12), gold, 0, -.06, centerZ);
@@ -323,7 +323,7 @@ export function createDecoration(id, lit = true, wish) {
         map: texture,
         emissive: '#ffebc6',
         emissiveMap: texture,
-        emissiveIntensity: .08,
+        emissiveIntensity: .6,
       });
       mesh(new T.CircleGeometry(radius - .007, 48), face, 0, centerY, centerZ + .023).castShadow = false;
     }
