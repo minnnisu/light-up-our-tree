@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPlazaTree, lathe, seededRandom } from './plazaTree.js';
-import { centerpieceHeightScale, firHeight, plazaLayoutScale, plazaShop, plinthTop } from './plazaPlacement.js';
+import { firHeight, plazaLayoutScale } from './plazaPlacement.js';
 
 export function buildPlaza(scene) {
   const random = seededRandom(581);
@@ -13,6 +13,11 @@ export function buildPlaza(scene) {
   const foregroundStructures = [];
   const orbitLimit = 25;
   const plazaRadius = 12.05 * plazaLayoutScale;
+  const borderRadius = plazaRadius + .58;
+  const borderDirections = Array.from({ length: 8 }, (_, i) => {
+    const angle = (i + .5) * Math.PI / 4;
+    return { x: Math.cos(angle), z: Math.sin(angle) };
+  });
   scene.fog = new T.FogExp2('#343e67', .023);
 
   function material(color, options = {}) {
@@ -81,15 +86,10 @@ export function buildPlaza(scene) {
   const snow = material('#e0d7f4');
   const drift = material('#bcc0e2');
   const wood = material('#855339');
-  const chimneyStone = material('#897180');
-  const cedar = material('#ae7652');
   const gold = material('#e6a84e', { metalness: .16, roughness: .49 });
   const dark = material('#453749');
-  const cream = material('#efcfac');
   const red = material('#ac4239');
   const pine = material('#355d4b');
-  const warm = material('#ffc278', { emissive: '#ff973f', emissiveIntensity: 1.06 });
-  const amber = material('#ffd990', { emissive: '#ffae52', emissiveIntensity: 1.65 });
 
   const skyMaterial = new T.ShaderMaterial({
     side: T.BackSide,
@@ -235,6 +235,11 @@ export function buildPlaza(scene) {
 
   const stone = material('#ffffff');
   const palette = ['#9e888a', '#917e83', '#ad9892', '#a29094', '#927e8a', '#9c8692'];
+  const warmPaving = new T.Color('#ceaa82');
+  const poolCenterRadius = plazaRadius * .73;
+  const poolReach = plazaRadius * .48;
+  const stoneDepth = .034;
+  const stoneBevel = .022;
   function buildStoneGeometry() {
     const shape = new T.Shape();
     for (let i = 0; i < 8; i++) {
@@ -246,8 +251,8 @@ export function buildPlaza(scene) {
       else shape.lineTo(x, y);
     }
     shape.closePath();
-    const geometry = new T.ExtrudeGeometry(shape, { depth: .034, bevelEnabled: true,
-      bevelSegments: 2, steps: 1, bevelThickness: .022, bevelSize: .043, curveSegments: 1 });
+    const geometry = new T.ExtrudeGeometry(shape, { depth: stoneDepth, bevelEnabled: true,
+      bevelSegments: 2, steps: 1, bevelThickness: stoneBevel, bevelSize: .043, curveSegments: 1 });
     geometry.rotateX(-Math.PI / 2);
     return geometry;
   }
@@ -260,6 +265,13 @@ export function buildPlaza(scene) {
       const distance = Math.hypot(x, z);
       if (distance < 2.95 || distance > plazaRadius) continue;
       const color = new T.Color(palette[Math.floor(random() * palette.length)]);
+      // Tint only the paving, with soft pools centered just inward of each mini fir.
+      let poolDistance = Infinity;
+      for (const direction of borderDirections) {
+        poolDistance = Math.min(poolDistance, Math.hypot(x - direction.x * poolCenterRadius,
+          z - direction.z * poolCenterRadius));
+      }
+      color.lerp(warmPaving, .32 * (1 - T.MathUtils.smoothstep(poolDistance, 0, poolReach)));
       stoneRows[(row + col) % stoneRows.length].push({
         x, y: -.044 + random() * .010, z, rotation: (random() - .5) * .20,
         scale: [.70 + random() * .12, 1, .61 + random() * .11], color,
@@ -267,6 +279,23 @@ export function buildPlaza(scene) {
     }
   }
   stoneRows.forEach(row => instances(buildStoneGeometry(), stone, row));
+
+  const pavingBulbCount = 48;
+  const bulbSpacing = 1.65;
+  const bulbRandom = seededRandom(734);
+  const candidateTiles = stoneRows.flat().filter(({ x, z }) => {
+    const radius = Math.hypot(x, z);
+    return radius >= 3.55 && radius <= plazaRadius - .9;
+  }).map(tile => ({ tile, order: bulbRandom() })).sort((a, b) => a.order - b.order);
+  const bulbTiles = [];
+  for (const { tile: { x, y, z } } of candidateTiles) {
+    if (bulbTiles.some(bulb => (x - bulb.x) ** 2 + (z - bulb.z) ** 2 < bulbSpacing ** 2)) continue;
+    bulbTiles.push({ x, y: y + stoneDepth + stoneBevel, z });
+    if (bulbTiles.length === pavingBulbCount) break;
+  }
+  const bulbLens = material('#ffe6b3', { emissive: '#ffc279', emissiveIntensity: 4.2 });
+  instances(round, dark, bulbTiles.map(tile => ({ ...tile, scale: [.130, .028, .130] })));
+  instances(sphere, bulbLens, bulbTiles.map(tile => ({ ...tile, y: tile.y + .014, scale: [.105, .020, .105] })));
 
   function snowbank(radius, width, height, base, ripple) {
     const length = 192;
@@ -301,6 +330,12 @@ export function buildPlaza(scene) {
     return geometry;
   }
 
+  // A shallow profile lets the edges sink into the surrounding snow.
+  const snowMound = lathe([
+    [1, -.08], [.94, .025], [.83, .14], [.68, .36],
+    [.51, .62], [.32, .85], [.15, .97], [0, 1],
+  ], 24);
+
   const plinth = material('#a08b8f');
   const rim = material('#bca299');
   mesh(lathe([[0, .02], [3.05, .02], [3.15, .08], [3.15, .26], [3.05, .34], [0, .34]], 70),
@@ -319,33 +354,6 @@ export function buildPlaza(scene) {
   mesh(tree.trunk, wood, root, 0, 0, 0);
   const foliage = [boughs, treeSnow];
 
-  const uplightCount = 5;
-  const uplightRingRadius = 3.06;
-  const uplightAxis = new T.Vector3(0, 1, 0);
-  for (let i = 0; i < uplightCount; i++) {
-    const angle = i * 2 * Math.PI / uplightCount;
-    const x = Math.sin(angle);
-    const z = Math.cos(angle);
-    const fixture = group(x * uplightRingRadius, .34, z * uplightRingRadius);
-    cylinder(fixture, dark, 0, .044, 0, .17, .088, false);
-
-    const head = group(0, .19, 0, fixture);
-    const target = new T.Object3D();
-    target.position.set(x * 1.40, plinthTop + (3.25 - plinthTop) * centerpieceHeightScale, z * 1.40);
-    root.add(target);
-    const direction = target.position.clone().sub(fixture.position).sub(head.position).normalize();
-    head.quaternion.setFromUnitVectors(uplightAxis, direction);
-    cylinder(head, dark, 0, 0, 0, .136, .23, false);
-    cylinder(head, gold, 0, .108, 0, .140, .040, false);
-    cylinder(head, amber, 0, .134, 0, .106, .016, false);
-
-    // Wide, feathered pools illuminate the lower branches on every side.
-    const light = new T.SpotLight('#ffd3a0', 27, 7, Math.PI / 7, .78);
-    light.position.copy(fixture.position).add(head.position).addScaledVector(direction, .146);
-    light.target = target;
-    root.add(light);
-  }
-
   function gift(parent, x, y, z, size, mat, ribbon, angle) {
     const parcel = group(x, y, z, parent);
     parcel.rotation.y = angle;
@@ -361,7 +369,10 @@ export function buildPlaza(scene) {
   gift(root, -2.31, .35, 1.21, .72, red, gold, .13);
   gift(root, -1.91, .35, 1.77, .53, pine, gold, -.14);
   gift(root, 2.27, .35, 1.42, .81, red, gold, -.15);
-  gift(root, plazaShop.x + .44, .02, plazaShop.z + 1.58, .56, red, gold, .21);
+  instances(snowMound, snow, [
+    { x: -2.05, y: .34, z: 1.44, scale: [.91, .13, .45], rotation: -.96 },
+    { x: 2.15, y: .34, z: 1.33, scale: [.69, .12, .46], rotation: 1.02 },
+  ]);
 
   function warmLight(x, y, z, intensity, distance) {
     const light = new T.PointLight('#ff9e54', intensity, distance, 2);
@@ -369,274 +380,107 @@ export function buildPlaza(scene) {
     root.add(light);
   }
 
-  function lantern(parent, x, y, z, scale, light = false) {
-    const fixture = group(x, y, z, parent);
-    fixture.scale.setScalar(scale);
-    mesh(lathe([[0, 0], [.27, 0], [.29, .09], [.25, .14], [0, .14]], 8), dark, fixture, 0, 0, 0);
-    mesh(new T.CylinderGeometry(.32, .22, .62, 4, 1), amber, fixture, 0, .43, 0).rotation.y = Math.PI / 4;
-    for (const dx of [-1, 1]) {
-      for (const dz of [-1, 1]) {
-        const strut = box(fixture, dark, dx * .19, .44, dz * .19, .038, .64, .038);
-        strut.rotation.z = -dx * .10;
-        strut.rotation.x = dz * .10;
-      }
-    }
-    mesh(lathe([[0,.69],[.37,.69],[.38,.73],[.27,.83],[.11,.98],[0,1.01]], 8), dark, fixture, 0, 0, 0);
-    blob(fixture, snow, 0, .91, 0, .26, .11, .26);
-    blob(fixture, gold, 0, 1.06, 0, .07, .086, .07);
-    if (light) {
-      const position = fixture.getWorldPosition(new T.Vector3());
-      warmLight(position.x, position.y + scale * .36, position.z + scale * .31, 8.5 * scale, 6);
-    }
+  // Light the lower branches and the paving around the plinth from all sides.
+  const treeFillRadius = 3.45;
+  const treeFillCount = 6;
+  for (let i = 0; i < treeFillCount; i++) {
+    const angle = i * Math.PI * 2 / treeFillCount;
+    warmLight(Math.sin(angle) * treeFillRadius, .72, Math.cos(angle) * treeFillRadius, 2.8, 4.8);
   }
 
-  function lamp(x, z) {
-    const pole = outskirts(x, z);
-    mesh(lathe([[0,0],[.33,0],[.35,.08],[.26,.7],[.33,.75],[.33,.88],[.16,.95],
-      [.11,2.72],[.19,2.82],[.20,2.98],[0,3.0]], 12), dark, pole, 0, 0, 0);
-    blob(pole, snow, 0, .05, 0, .63, .21, .48);
-    blob(pole, snow, 0, .88, 0, .31, .105, .31);
-    lantern(pole, 0, 2.89, 0, 1.05, true);
-    for (const sign of [-1, 1]) {
-      blob(pole, pine, sign * .12, 2.22, .16, .13, .40, .09).rotation.z = -sign * .30;
-      blob(pole, red, sign * .21, 2.54, .19, .29, .14, .10).rotation.z = sign * .32;
-      blob(pole, red, sign * .11, 2.29, .22, .085, .28, .046).rotation.z = sign * .43;
-    }
-    blob(pole, red, 0, 2.54, .29, .115, .13, .07);
-    trackForeground(pole, .63, 3.6);
-  }
-  lamp(-8.77, 1.13);
-  lamp(8.77, 1.13);
-  lamp(10.6, 5.75);
-  lamp(-6.8, 9.6);
-
-  function windows(parent, x, y, z, width, height) {
-    box(parent, cedar, x, y, z, width + .18, height + .20, .15);
-    box(parent, warm, x, y, z + .085, width, height, .04);
-    box(parent, wood, x, y, z + .13, .066, height, .055);
-    box(parent, wood, x, y + .03, z + .13, width, .065, .056);
-    box(parent, cream, x, y - height * .53, z + .11, width + .19, .085, .22);
-  }
-
-  function roofSnow(width, depth, surfaceHeight, phase, thickness) {
-    const sides = 96;
-    const layers = [
-      [.14, .97], [.31, 1], [.51, 1], [.68, .99], [.82, .93], [.90, .80],
-      [.95, .60], [.98, .38], [1, .12], [1, -.19], [.98, -.42], [.93, -.55], [.85, -.59],
-    ];
-    const positions = [0, surfaceHeight(0) + thickness, 0];
-    const faces = [];
-
-    for (const [radius, lift] of layers) {
-      for (let i = 0; i < sides; i++) {
-        const angle = i * Math.PI * 2 / sides;
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        const ripple = .012 * Math.sin(5 * angle + phase) + .008 * Math.cos(9 * angle - phase);
-        const edge = radius ** 4;
-        const outline = radius * (1 + ripple * edge);
-        const x = Math.sign(cos) * Math.abs(cos) ** .19 * width * .5 * outline;
-        const z = Math.sign(sin) * Math.abs(sin) ** .19 * depth * .5 * outline;
-        const drift = 1 + .17 * Math.sin(x * 2.1 + z * 1.7 + phase) + .10 * Math.cos(z * 3.2 - x * .8);
-        const overhang = edge * (.024 + .032 * Math.sin(x * 3.6 + phase) ** 2);
-        positions.push(x, surfaceHeight(x) + thickness * lift * drift - overhang, z);
-      }
-    }
-
-    for (let i = 0; i < sides; i++) faces.push(0, 1 + (i + 1) % sides, i + 1);
-    for (let layer = 0; layer < layers.length - 1; layer++) {
-      const first = 1 + layer * sides;
-      const outer = first + sides;
-      for (let i = 0; i < sides; i++) {
-        const next = (i + 1) % sides;
-        faces.push(first + i, first + next, outer + i, first + next, outer + next, outer + i);
-      }
-    }
-
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-    geometry.setIndex(faces);
-    geometry.computeVertexNormals();
-    return geometry;
-  }
-
-  const wreathBase = new T.TorusGeometry(.215, .047, 8, 44);
-  const wreathGreens = ['#254b39', '#3c6946', '#507851'].map(color => material(color));
-  const wreathBerries = material('#b43642', { roughness: .48 });
-  const wreathRibbon = material('#ce4c4b');
-  const wreathLeaves = wreathGreens.map(() => []);
-  for (let i = 0; i < 20; i++) {
-    const angle = i * Math.PI * 2 / 20;
-    for (let leaf = 0; leaf < 3; leaf++) {
-      const bend = leaf - 1;
-      const radius = .216 + bend * .031;
-      const geometry = sphere.clone()
-        .scale(.086 - Math.abs(bend) * .011, .023, .031)
-        .rotateZ(angle + 1.16 - bend * .62)
-        .translate(Math.cos(angle) * radius, Math.sin(angle) * radius, .019 + (1 - Math.abs(bend)) * .021);
-      wreathLeaves[(i + leaf) % wreathGreens.length].push(geometry);
+  const firNear = createPlazaTree({ detail: 'nearby', snowPatches: 11 });
+  let firNearRadius = 0;
+  for (const geometry of [firNear.foliage, firNear.snow, firNear.trunk]) {
+    const vertices = geometry.getAttribute('position');
+    for (let i = 0; i < vertices.count; i++) {
+      firNearRadius = Math.max(firNearRadius, Math.hypot(vertices.getX(i), vertices.getZ(i)));
     }
   }
-  const wreathSprigs = wreathLeaves.map(leaves => {
-    const geometry = mergeGeometries(leaves);
-    leaves.forEach(leaf => leaf.dispose());
-    return geometry;
+  const forestFoliage = material('#ffffff', { vertexColors: true });
+  const forestSnow = material('#d8e1f5');
+
+  const miniFirScale = 2.55 / firHeight;
+  const miniFirWidth = firNearRadius * miniFirScale;
+  const miniFirRing = Math.max(borderRadius, plazaRadius + miniFirWidth + .15);
+  const miniFirBulb = material('#fff0cf', { emissive: '#ffd395', emissiveIntensity: 3.2 });
+
+  // Sample the shared branches once so the bulbs follow the actual snowy silhouette.
+  const bulbSurfaces = [
+    new T.Mesh(firNear.foliage, forestFoliage),
+    new T.Mesh(firNear.snow, forestSnow),
+  ];
+  const bulbRay = new T.Raycaster();
+  const bulbOutward = new T.Vector3();
+  const strandRandom = seededRandom(369);
+  const strand = [];
+  for (let i = 0; i < 36; i++) {
+    const progress = i / 35;
+    const angle = progress * Math.PI * 8;
+    const height = T.MathUtils.lerp(1.7, 6.8, progress) + (strandRandom() - .5) * .37;
+    bulbOutward.set(Math.cos(angle), 0, Math.sin(angle));
+    bulbRay.ray.origin.copy(bulbOutward).multiplyScalar(firNearRadius + 1).setY(height);
+    bulbRay.ray.direction.copy(bulbOutward).negate();
+    const hit = bulbRay.intersectObjects(bulbSurfaces)[0];
+    if (hit) strand.push(hit.point.addScaledVector(bulbOutward, .09));
+  }
+
+  borderDirections.forEach(({ x, z }, index) => {
+    const fir = group(x * miniFirRing, 0, z * miniFirRing);
+    fir.scale.setScalar(miniFirScale);
+    fir.rotation.y = index * 1.7;
+    mesh(firNear.trunk, wood, fir, 0, -.16, 0, false);
+    mesh(firNear.foliage, forestFoliage, fir, 0, -.16, 0, false);
+    mesh(firNear.snow, forestSnow, fir, 0, -.16, 0, false);
+
+    const bulbs = new T.InstancedMesh(sphere, miniFirBulb, strand.length);
+    matrix.rotation.set(0, 0, 0);
+    strand.forEach(({ x, y, z }, bulbIndex) => {
+      matrix.position.set(x, y - .16, z);
+      matrix.scale.setScalar(.11);
+      matrix.updateMatrix();
+      bulbs.setMatrixAt(bulbIndex, matrix.matrix);
+    });
+    fir.add(bulbs);
+    trackForeground(fir, miniFirWidth, 3.6);
+    warmLight(x * (miniFirRing - .45), .82, z * (miniFirRing - .45), 4.8, 5);
   });
 
-  function hangWreath(entrance) {
-    const wreath = group(0, 1.67, 1.744, entrance);
-    mesh(wreathBase, pine, wreath, 0, 0, 0);
-    wreathSprigs.forEach((sprigs, i) => mesh(sprigs, wreathGreens[i], wreath, 0, 0, 0));
-    for (const angle of [.18, 2.29, 3.77, 5.18]) {
-      const x = Math.cos(angle) * .222;
-      const y = Math.sin(angle) * .222;
-      blob(wreath, wreathBerries, x - .021, y, .062, .025, .025, .024);
-      blob(wreath, wreathBerries, x + .022, y + .012, .069, .021, .021, .021);
-      blob(wreath, wreathBerries, x + .004, y - .031, .073, .022, .022, .023);
-    }
-    for (const side of [-1, 1]) {
-      blob(wreath, wreathRibbon, side * .070, .225, .083, .087, .041, .028).rotation.z = side * .27;
-      box(wreath, wreathRibbon, side * .050, .149, .077, .043, .125, .014).rotation.z = side * .31;
-    }
-    blob(wreath, red, 0, .222, .106, .035, .036, .026);
-  }
-
-  function buildCabin(x, z, angle, scale = 1) {
-    const cabin = outskirts(x, z);
-    cabin.rotation.y = angle;
-    cabin.scale.setScalar(scale);
-    const roof = material('#684250');
-    const fascia = material('#9b6655');
-    const timber = [cedar, material('#a46d50'), material('#986047')];
-    box(cabin, plinth, 0, .16, 0, 4.75, .32, 3.32);
-    for (let i = 0; i < 10; i++) {
-      box(cabin, timber[i % 3], 0, .40 + i * .27, 0, 4.57, .28, 2.9);
-    }
-    for (let i = 0; i < 7; i++) {
-      box(cabin, timber[i % 3], .35, 3.10 + i * .222, 0, 4.3 - i * .60, .24, 2.87);
-    }
-    for (const sign of [-1, 1]) {
-      const eave = group(.35 + sign * 1.22, 3.85, 0, cabin);
-      eave.rotation.z = -sign * .65;
-      box(eave, fascia, 0, -.09, 0, 3.06, .25, 3.50);
-      box(eave, roof, 0, .045, 0, 3.11, .23, 3.58);
-      for (let i = 0; i < 5; i++) {
-        blob(eave, amber, -1.30 + i * .63, -.21, 1.76, .061, .085, .061, false);
-      }
-    }
-    // Cap both roof slopes with one drift, softly rounding over the ridge.
-    const roofSurface = x => 4.966 - Math.hypot(x, .065) * Math.tan(.65);
-    mesh(roofSnow(5.12, 3.75, roofSurface, angle + .55, .19), snow, cabin, .35, 0, 0);
-    for (const x of [-2.13, 2.16]) box(cabin, wood, x, 1.55, 1.49, .17, 2.65, .18);
-    windows(cabin, -1.41, 1.43, 1.52, .68, .90);
-    windows(cabin, 1.67, 1.52, 1.52, .62, .92);
-    windows(cabin, .40, 3.65, 1.51, .68, .75);
-    const entrance = group(0, 0, 0, cabin);
-    box(entrance, wood, 0, 1.25, 1.54, 1.15, 2.05, .14);
-    box(entrance, red, 0, 1.25, 1.64, .93, 1.89, .13);
-    box(entrance, cedar, 0, 2.21, 1.70, 1.30, .17, .45);
-    blob(entrance, snow, 0, 2.32, 1.82, .72, .12, .26);
-    blob(entrance, gold, .29, 1.11, 1.725, .058, .062, .045);
-    hangWreath(entrance);
-    box(entrance, plinth, 0, .19, 1.67, 1.52, .15, .79);
-    box(entrance, rim, 0, .075, 1.95, 1.70, .14, .55);
-    for (let i = 0; i < 5; i++) {
-      box(cabin, i % 2 ? plinth : chimneyStone, -1.20, 3.88 + i * .23, -.17, .55, .24, .59);
-    }
-    box(cabin, plinth, -1.20, 5.01, -.17, .72, .19, .72);
-    mesh(roofSnow(.79, .80, () => 0, .9, .16), snow, cabin, -1.20, 5.13, -.17);
-    const rearWindow = group(0, 0, 0, cabin);
-    rearWindow.rotation.y = Math.PI;
-    windows(rearWindow, -.96, 1.51, 1.48, .68, .86);
-    windows(rearWindow, 1.05, 1.51, 1.48, .68, .86);
-    const spill = cabin.localToWorld(new T.Vector3(-.14, 1.35, 2.26));
-    warmLight(spill.x, spill.y, spill.z, 8, 6);
-    trackForeground(cabin, 2.55 * scale, 3.8);
-  }
-  buildCabin(-6.92, -5.22, 0);
-  buildCabin(7.9, 8.65, -2.63, .78);
-
-  function buildShop() {
-    const shop = group(plazaShop.x, 0, plazaShop.z);
-    box(shop, wood, 0, 1.46, -.04, 3.37, 2.91, 2.54);
-    box(shop, cedar, 0, .55, 1.18, 3.48, 1.08, .38);
-    for (let i = 0; i < 12; i++) box(shop, i % 3 ? wood : cedar, -1.53 + i * .278, .50, 1.38, .26, .83, .10);
-    box(shop, cream, 0, 1.10, 1.36, 3.62, .17, .59);
-    // The pane is an open area of uninterrupted glass for existing window items.
-    const glass = material('#b87d56', { emissive: '#e59147', emissiveIntensity: .20, roughness: .45 });
-    box(shop, glass, 0, 1.99, 1.399, 2.59, 1.74, .035, false);
-    box(shop, cedar, 0, 1.67, 1.395, 2.58, .08, .03, false);
-    for (let i = 0; i < 6; i++) {
-      const x = -.92 + i * .31;
-      const mat = i % 3 === 1 ? red : i % 3 === 2 ? pine : gold;
-      box(shop, mat, x, 1.30 + i % 2 * .04, 1.414, .18, .25 + i % 2 * .06, .02, false);
-      box(shop, gold, x, 1.44 + i % 2 * .05, 1.418, .18, .045, .02, false);
-    }
-    for (const sign of [-1, 1]) box(shop, wood, sign * 1.48, 1.86, 1.42, .19, 1.65, .17);
-    box(shop, cedar, 0, 2.88, 0, 3.66, .35, 2.85);
-    mesh(roofSnow(3.77, 2.97, () => 0, 2.1, .21), snow, shop, 0, 3.055, .015);
-    for (let i = 0; i < 8; i++) {
-      const x = (i - 3.5) * .444;
-      const cloth = i % 2 === 0 ? red : cream;
-      const stripe = box(shop, cloth, x, 2.61, 1.71, .445, .11, 1.08);
-      stripe.rotation.x = .27;
-      box(shop, cloth, x, 2.41, 2.21, .446, .28, .10);
-      blob(shop, amber, x, 2.79, 1.45, .049, .061, .052, false);
-    }
-    box(shop, cedar, 0, 3.02, 1.56, 1.50, .73, .20);
-    box(shop, wood, 0, 3.03, 1.68, 1.31, .54, .08);
-    for (let i = 0; i < 3; i++) {
-      box(shop, cream, 0, 3.03, 1.732, .035, .43, .037, false).rotation.z = i * Math.PI / 3;
-    }
-    lantern(shop, -1.22, 1.18, 1.55, .43);
-    const rear = group(0, 0, 0, shop);
-    rear.rotation.y = Math.PI;
-    windows(rear, -.69, 1.77, 1.35, .72, .66);
-    windows(rear, .69, 1.77, 1.35, .72, .66);
-    warmLight(plazaShop.x - .45, 1.65, plazaShop.z + 2.27, 6, 5);
-    trackForeground(shop, 2.04, 3.5);
-  }
-  buildShop();
-
-  const bench = outskirts(-6.74, -3.73);
-  bench.rotation.y = .12;
-  for (const x of [-.89, .89]) {
-    box(bench, wood, x, .25, -.35, .16, .50, .16).rotation.x = .16;
-    box(bench, wood, x, .27, .36, .16, .54, .16).rotation.x = -.17;
-    box(bench, wood, x, .71, -.38, .13, 1.05, .13).rotation.x = -.13;
-  }
-  box(bench, cedar, 0, .51, 0, 2.27, .14, 1);
-  for (let i = 0; i < 2; i++) box(bench, cedar, 0, .84 + i * .26, -.40, 2.26, .22, .15).rotation.x = -.13;
-  blob(bench, snow, -.32, .62, -.09, .79, .13, .36);
-  blob(bench, snow, .68, 1.19, -.39, .43, .09, .14);
-  lantern(root, -4.58 * plazaLayoutScale, .02, -3.55 * plazaLayoutScale, .61, true);
-
   const carrot = material('#e7863f');
-  function buildSnowman(x, z, angle, scale = 1) {
-    const snowman = outskirts(x, z);
+  const ivory = material('#fff0d2');
+  const snowmanSnow = material(snow.color, { emissive: '#fff1dc', emissiveIntensity: 0 });
+
+  function buildSnowman(x, z, angle, scale, hatMaterial, scarfMaterial) {
+    const snowman = group(x, 0, z);
     snowman.rotation.y = angle;
     snowman.scale.setScalar(scale);
-    blob(snowman, snow, 0, .47, 0, .64, .55, .56);
-    blob(snowman, snow, 0, 1.09, 0, .49, .47, .44);
-    cylinder(snowman, red, 0, .85, 0, .47, .13);
-    box(snowman, red, .23, .67, .39, .16, .42, .09).rotation.z = .24;
-    const hat = group(0, 1.43, 0, snowman);
-    hat.rotation.z = -.12;
-    cylinder(hat, pine, 0, 0, 0, .48, .08);
-    blob(hat, pine, 0, .16, 0, .36, .26, .36);
-    cylinder(hat, gold, 0, .043, 0, .37, .05);
+    blob(snowman, snowmanSnow, 0, .47, 0, .64, .55, .56);
+    blob(snowman, snowmanSnow, 0, 1.09, 0, .49, .47, .44);
+    mesh(lathe([[.39, .79], [.445, .79], [.47, .82], [.47, .88], [.445, .91], [.39, .91]], 24),
+      scarfMaterial, snowman, 0, 0, 0);
+    const scarfTail = box(snowman, scarfMaterial, .22, .70, .47, .17, .36, .065);
+    scarfTail.rotation.set(-.36, 0, .12);
+    const hat = group(0, 1.44, 0, snowman);
+    hat.rotation.z = -.08;
+    blob(hat, hatMaterial, 0, 0, 0, .46, .058, .43);
+    blob(hat, hatMaterial, 0, .13, 0, .34, .245, .33);
     const nose = mesh(new T.ConeGeometry(.092, .31, 12), carrot, snowman, 0, 1.07, .50);
     nose.rotation.x = Math.PI * .48;
     for (const x of [-.15, .15]) blob(snowman, dark, x, 1.18, .399, .050, .056, .036);
     for (const y of [.46, .67]) blob(snowman, dark, 0, y, .54, .055, .055, .032);
-
   }
-  buildSnowman(8.58, -3.46, -.18);
-  buildSnowman(-6.25, 10.5, 2.45, .91);
+  // Pick which of the two mini firs visible beside the tree hosts the pair.
+  const rearDirections = borderDirections.filter(({ z }) => z < -.9);
+  const snowmanRandom = seededRandom(813);
+  const pairIndex = Math.floor(snowmanRandom() * rearDirections.length);
+  const pairDirection = rearDirections[pairIndex];
+  const singleDirection = rearDirections[1 - pairIndex];
+  const pairSide = Math.sign(pairDirection.x);
+  buildSnowman(singleDirection.x * borderRadius, singleDirection.z * borderRadius + 1.9, -.12, 1.25, pine, red);
+  buildSnowman(pairDirection.x * borderRadius + pairSide * .78, pairDirection.z * borderRadius + 1.5, .25, .91, red, ivory);
+  buildSnowman(pairDirection.x * borderRadius - pairSide * .62, pairDirection.z * borderRadius + 2.3, -.22, .63, ivory, pine);
 
   function buildIgloo() {
-    const igloo = outskirts(-9.7, 7.1);
-    igloo.rotation.y = 2.20;
+    const igloo = new T.Group();
     const ice = ['#d5dff4', '#bacde6', '#e1e6f6'].map(color => material(color));
     const domeRadius = 1.88;
     const arc = Math.PI / 2 / 5;
@@ -680,33 +524,33 @@ export function buildPlaza(scene) {
     blob(igloo, snow, 0, 1.32, 1.74, .45, .12, .53);
     blob(igloo, snow, -.74, .07, 2.08, .46, .16, .45);
     blob(igloo, snow, .78, .07, 1.92, .38, .13, .39);
-    lantern(igloo, 1.04, .01, 2.15, .52, true);
-    trackForeground(igloo, 1.92, 3.2);
+    return igloo;
   }
-  buildIgloo();
-
-  const fenceTransforms = [];
-  const snowCaps = [];
-  for (let i = 0; i < 36; i++) {
-    const x = (i - 17.5) * .78;
-    if (Math.abs(x) < 3.88) continue;
-    fenceTransforms.push({ x, y: .47, z: -5.58 * plazaLayoutScale, scale: [.24, 1.03, .28] });
-    if (i < 35) fenceTransforms.push({ x: x + .38, y: .40, z: -5.68 * plazaLayoutScale, scale: [.79, .17, .15] });
-    snowCaps.push({ x, y: 1.0, z: -5.58 * plazaLayoutScale, scale: [.15, .105, .17] });
+  const igloo = buildIgloo();
+  const smallerIgloos = [[11.76, -10.93, .82], [.9, 15.85, .72]].map(([x, z, scale]) => {
+    const smallerIgloo = igloo.clone();
+    smallerIgloo.position.set(x, 0, z);
+    smallerIgloo.rotation.y = Math.atan2(-x, -z);
+    smallerIgloo.scale.setScalar(scale);
+    return smallerIgloo;
+  });
+  igloo.position.set(-9.7 * plazaLayoutScale, 0, 7.1 * plazaLayoutScale);
+  igloo.rotation.y = 2.20;
+  for (const shelter of [igloo, ...smallerIgloos]) {
+    root.add(shelter);
+    trackForeground(shelter, 1.92 * shelter.scale.x, 3.2);
   }
-  instances(cube, cedar, fenceTransforms, true);
-  instances(sphere, snow, snowCaps, true);
+  buildSnowman(12.2, -8.0, -.52, .78, pine, red);
+  buildSnowman(-1.08, 14.95, 3.07, .76, red, ivory);
 
   const woodland = { foliage: [], snow: [], trunk: [] };
-  const firNear = createPlazaTree({ detail: 'nearby', snowPatches: 11 });
   const firFar = createPlazaTree({ detail: 'distant', snowPatches: 7 });
-  const forestFoliage = material('#ffffff', { vertexColors: true });
-  const forestSnow = material('#d8e1f5');
   function woodlandTree(x, z, tall, near = false) {
     const scale = tall / firHeight;
     const rotation = random() * Math.PI * 2;
     const tint = new T.Color(random() > .55 ? '#adc4c5' : '#9bb4ba');
     if (near) {
+      if (Math.hypot(x, z) * plazaLayoutScale - firNearRadius * scale < plazaRadius) return;
       const treeGroup = outskirts(x, z);
       treeGroup.rotation.y = rotation;
       treeGroup.scale.setScalar(scale);
@@ -740,6 +584,26 @@ export function buildPlaza(scene) {
   const roadsideSnow = mesh(snowbank(plazaRadius + .31, 1.9, .22, -.058, .40),
     snow, root, 0, 0, 0, false);
   roadsideSnow.receiveShadow = true;
+
+  const sideMounds = rearDirections.flatMap(({ x, z }) => {
+    const side = Math.sign(x);
+    const borderAngle = Math.atan2(z, x);
+    const profile = side < 0
+      ? [[.13, .35, 1.24, .49, .76], [.30, .85, 1.65, .36, .94]]
+      : [[.10, .38, 1.05, .43, .73], [.25, .61, 1.32, .52, .86], [.42, 1.25, 1.26, .30, .78]];
+    return profile.map(([offset, gap, width, height, depth]) => {
+      const angle = borderAngle + side * offset;
+      const radius = borderRadius + gap;
+      return {
+        x: Math.cos(angle) * radius,
+        y: -.067,
+        z: Math.sin(angle) * radius,
+        scale: [width, height, depth],
+        rotation: -angle - Math.PI / 2,
+      };
+    });
+  });
+  instances(snowMound, snow, sideMounds);
 
   const flakes = new Float32Array(225 * 3);
   const flakeOrigin = new Float32Array(flakes.length);
@@ -779,7 +643,10 @@ export function buildPlaza(scene) {
   return {
     foliage,
     orbitLimit,
-    updateView(position, centerTree) {
+    setSnowmanFill(strength) {
+      snowmanSnow.emissiveIntensity = .18 * strength;
+    },
+    updateView(position) {
       const distance = Math.hypot(position.x, position.z);
       for (const structure of foregroundStructures) {
         const { object, clearance, nearCamera } = structure;
@@ -792,7 +659,7 @@ export function buildPlaza(scene) {
         const nearby = nearCamera
           ? T.MathUtils.smoothstep(cameraGap, nearCamera - 1.6, nearCamera + 1.6)
           : 1;
-        const opacity = centerTree ? Math.min(sightline, nearby) : 1;
+        const opacity = Math.min(sightline, nearby);
         if (Math.abs(opacity - structure.opacity) < .005) continue;
         structure.opacity = opacity;
         object.visible = opacity > .01;
