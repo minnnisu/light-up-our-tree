@@ -2,6 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import { decorationById } from './decorationCatalog.js';
+import { plinthStoneRadius, plinthWidthScale } from './placement.js';
 import { WISH_KIND } from './wish.js';
 import { paintWishFace, WISH_FACE_SIZE } from './wishFace.js';
 export { categories, decorations, decorationById } from './decorationCatalog.js';
@@ -81,6 +82,153 @@ function roundParcelGeometry(radius, height, bevel) {
     [radius, bottom + bevel], [radius, top - bevel],
     [radius - bevel * .3, top - bevel * .3], [radius - bevel, top], [0, top],
   ].map(([r, y]) => new T.Vector2(r, y)), 40);
+}
+
+function giftContactShadow(width, depth, round) {
+  const size = 32;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x / (size - 1) - .5) * 2;
+      const v = (y / (size - 1) - .5) * 2;
+      const distance = round ? Math.hypot(u, v) : Math.hypot(
+        Math.max(0, Math.abs(u) - .48), Math.max(0, Math.abs(v) - .48),
+      ) / .52;
+      pixels[(y * size + x) * 4 + 3] = Math.round(255 * (1 - T.MathUtils.smoothstep(
+        distance, round ? .45 : .08, 1,
+      )));
+    }
+  }
+  const map = new T.DataTexture(pixels, size, size);
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  const shadow = new T.Mesh(new T.PlaneGeometry(width * 1.55, depth * 1.55),
+    new T.MeshBasicMaterial({ map, transparent: true, opacity: .36, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = .024;
+  shadow.raycast = () => {};
+  return shadow;
+}
+
+function giftGlowTexture() {
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  const bulbs = [[.21, .21], [.76, .18], [.33, .48], [.69, .56], [.16, .76], [.82, .83]];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / (size - 1);
+      const v = y / (size - 1);
+      const distance = Math.min(...bulbs.map(([bx, by]) => Math.hypot(u - bx, v - by)));
+      const glow = 1 - T.MathUtils.smoothstep(distance, .01, .14);
+      const core = 1 - T.MathUtils.smoothstep(distance, .009, .035);
+      const grain = (Math.imul(y * size + x + 1, 0x9e3779b1) >>> 24) / 255;
+      const edge = T.MathUtils.smoothstep(Math.min(u, v, 1 - u, 1 - v), 0, .08);
+      const offset = (y * size + x) * 4;
+      pixels.set([
+        edge * (49 + grain ** 3 * 42 + glow * 79 + core * 85),
+        edge * (5 + grain ** 3 * 10 + glow * 39 + core * 171),
+        edge * (2 + glow * 11 + core * 124),
+        255,
+      ], offset);
+    }
+  }
+  const texture = new T.DataTexture(pixels, size, size);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = T.LinearMipmapLinearFilter;
+  texture.magFilter = T.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function luminousWrapTexture() {
+  const size = 128;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (x + .5) / size;
+      const v = (y + .5) / size;
+      const grain = (Math.imul(y * size + x + 1, 0x9e3779b1) >>> 24) / 255;
+      const fibers = Math.max(
+        Math.sin(x * .74 + y * .31 + 2.3 * Math.sin(y * .12)),
+        Math.sin(x * .43 - y * .83 + 1.5 * Math.sin(x * .09)),
+        Math.sin(x * .2 + y * .54 + 1.7 * Math.sin((x - y) * .1)),
+      ) ** 12;
+      const center = 1 - T.MathUtils.smoothstep(Math.hypot(u - .5, (v - .47) * .85), .06, .7);
+      const edge = T.MathUtils.smoothstep(Math.min(u, v, 1 - u, 1 - v), 0, .075);
+      const value = 92 + edge * (29 + 61 * center + 42 * fibers + 29 * grain ** 3);
+      pixels.set([value, value, value, 255], (y * size + x) * 4);
+    }
+  }
+  const map = new T.DataTexture(pixels, size, size);
+  map.colorSpace = T.SRGBColorSpace;
+  map.generateMipmaps = true;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.magFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
+function giftLightSpill(width, depth, color) {
+  const size = 32;
+  const pixels = new Uint8Array(size * size * 4).fill(255);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const radius = Math.hypot(x / (size - 1) - .5, y / (size - 1) - .5) * 2;
+      pixels[(y * size + x) * 4 + 3] = 255 * (1 - T.MathUtils.smoothstep(radius, .32, 1));
+    }
+  }
+  const map = new T.DataTexture(pixels, size, size);
+  map.magFilter = map.minFilter = T.LinearFilter;
+  map.needsUpdate = true;
+  const material = new T.MeshBasicMaterial({
+    color, map, blending: T.AdditiveBlending, opacity: .23, transparent: true, depthWrite: false,
+  });
+  // Fade out on the raised stone edge so the light stays on the receiving surface.
+  material.onBeforeCompile = shader => {
+    shader.uniforms.plinthRadius = { value: plinthStoneRadius * plinthWidthScale };
+    shader.vertexShader = 'varying vec3 spillWorld;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nspillWorld = (modelMatrix * vec4(position, 1.0)).xyz;',
+    );
+    shader.fragmentShader = 'varying vec3 spillWorld;\nuniform float plinthRadius;\n'
+      + shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        if (spillWorld.y > 0.2) {
+          diffuseColor.a *= 1.0 - smoothstep(plinthRadius - 0.15, plinthRadius, length(spillWorld.xz));
+        }
+      `);
+  };
+  const spill = new T.Mesh(new T.PlaneGeometry(width * 2.5, depth * 2.5), material);
+  spill.rotation.x = -Math.PI / 2;
+  spill.position.y = .023;
+  spill.renderOrder = -1;
+  spill.raycast = () => {};
+  return spill;
+}
+
+function ribbonLoopGeometry(size, side) {
+  const curve = new T.CatmullRomCurve3([
+    [0, .10, 0], [.51, .86, .05], [1.18, .94, .06], [1.32, .48, .02], [.83, .21, 0], [0, .10, 0],
+  ].map(([x, y, z]) => new T.Vector3(side * x * size, y * size, z * size)));
+  const positions = [];
+  const indices = [];
+  const segments = 24;
+  for (let index = 0; index <= segments; index++) {
+    const t = index / segments;
+    const point = curve.getPoint(t);
+    const halfWidth = size * (.18 + .15 * Math.sin(Math.PI * t));
+    const twist = halfWidth * Math.sin(t * Math.PI) * .40;
+    positions.push(point.x, point.y - twist, point.z - halfWidth,
+      point.x, point.y + twist, point.z + halfWidth);
+    const i = index * 2;
+    if (index < segments) indices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 // Each decoration owns its geometries/materials so removing a group is safe.
@@ -319,11 +467,12 @@ export function createDecoration(id, lit = true, wish) {
     mesh(new T.SphereGeometry(.17,20,16),main,0,-.65);
     mesh(new T.CylinderGeometry(.035,.035,.04,8),gold,0,-.47);
   } else if (item.wrap) {
-    const { size: [width, height, depth], round, pattern, lid, ribbon } = item.wrap;
+    const { size: [width, height, depth], round, pattern, lid, ribbon, illuminated, glow } = item.wrap;
     const lidHeight = .074;
     const top = height + lidHeight;
-    const ribbonWidth = Math.min(width, depth) * .16;
-    const ribbonMaterial = material(ribbon, isTree ? .52 : .10);
+    const lidOverhang = glow ? 0 : .045;
+    const ribbonWidth = Math.min(width, depth) * (glow ? .22 : .16);
+    const ribbonMaterial = material(ribbon, glow ? .38 : isTree ? .52 : .10);
     if (isTree) ribbonMaterial.roughness = .27;
     else {
       main.roughness = .9;
@@ -333,33 +482,64 @@ export function createDecoration(id, lit = true, wish) {
       main.map = wrappingTexture(item.color, item.wrap);
       main.color.set('#ffffff');
     }
+    if (illuminated) {
+      main.emissive.set('#ffffff');
+      main.emissiveMap = giftGlowTexture();
+      main.emissiveIntensity = lit ? 1.7 : 0;
+      main.userData.decorationLight = true;
+      ribbonMaterial.roughness = .68;
+      ribbonMaterial.emissive.set(ribbon);
+      ribbonMaterial.emissiveIntensity = lit ? .11 : 0;
+    }
+    if (glow) {
+      main.color.multiplyScalar(.38);
+      main.emissive.set(glow);
+      main.emissiveMap = luminousWrapTexture();
+      main.emissiveIntensity = lit ? 2.35 : 0;
+      main.userData.decorationLight = true;
+      ribbonMaterial.roughness = .38;
+      ribbonMaterial.side = T.DoubleSide;
+      ribbonMaterial.emissive.set(ribbon);
+      ribbonMaterial.emissiveIntensity = lit ? .39 : 0;
+      if (lit) group.add(giftLightSpill(width, depth, glow));
+    }
     mesh(round
       ? roundParcelGeometry(width / 2, height, .028)
-      : new RoundedBoxGeometry(width, height, depth, 3, .045), main, 0, height / 2);
+      : new RoundedBoxGeometry(width, height, depth, glow ? 5 : 3, glow ? .108 : .045), main, 0, height / 2);
     mesh(round
       ? roundParcelGeometry(width / 2 + .023, lidHeight, .022)
-      : new RoundedBoxGeometry(width + .045, lidHeight, depth + .045, 3, .030),
-    material(lid, isTree ? .4 : 0), 0, height + lidHeight / 2);
+      : new RoundedBoxGeometry(width + lidOverhang, lidHeight, depth + lidOverhang, glow ? 5 : 3, glow ? .036 : .030),
+    glow ? main : material(lid, isTree ? .4 : 0), 0, height + lidHeight / 2);
 
     // Lay the ribbons over the lid and run them down the sides of rectangular parcels.
-    box(ribbonWidth, .013, depth + .036, ribbonMaterial, 0, top + .006);
+    const topRibbonOverhang = glow ? .009 : .036;
+    const sideRibbonHeight = glow ? top : height;
+    box(ribbonWidth, .013, depth + topRibbonOverhang, ribbonMaterial, 0, top + .006);
     if (!round) {
-      box(width + .036, .013, ribbonWidth, ribbonMaterial, 0, top + .006);
+      box(width + topRibbonOverhang, .013, ribbonWidth, ribbonMaterial, 0, top + .006);
       for (const side of [-1, 1]) {
-        box(ribbonWidth, height, .009, ribbonMaterial, 0, height / 2, side * depth / 2);
-        box(.009, height, ribbonWidth, ribbonMaterial, side * width / 2, height / 2);
-        box(ribbonWidth, lidHeight, .009, ribbonMaterial, 0, height + lidHeight / 2, side * (depth + .045) / 2);
-        box(.009, lidHeight, ribbonWidth, ribbonMaterial, side * (width + .045) / 2, height + lidHeight / 2);
+        box(ribbonWidth, sideRibbonHeight, .009, ribbonMaterial, 0, sideRibbonHeight / 2, side * depth / 2);
+        box(.009, sideRibbonHeight, ribbonWidth, ribbonMaterial, side * width / 2, sideRibbonHeight / 2);
+        if (lidOverhang) {
+          box(ribbonWidth, lidHeight, .009, ribbonMaterial, 0, height + lidHeight / 2, side * (depth + lidOverhang) / 2);
+          box(.009, lidHeight, ribbonWidth, ribbonMaterial, side * (width + lidOverhang) / 2, height + lidHeight / 2);
+        }
       }
     }
-    const bowSize = Math.min(width, depth) * .21;
+    const bowSize = Math.min(width, depth) * (glow ? .30 : .21);
     for (const side of [-1, 1]) {
+      if (glow) {
+        const loop = mesh(ribbonLoopGeometry(bowSize, side), ribbonMaterial, 0, top);
+        loop.rotation.y = side * -.24;
+        continue;
+      }
       const loop = mesh(new T.TorusGeometry(bowSize, bowSize * .26, 10, 24),
         ribbonMaterial, side * bowSize * .82, top + bowSize * .54);
       loop.scale.set(1, .58, .89);
       loop.rotation.set(-.85, 0, side * .22);
     }
     mesh(new T.SphereGeometry(bowSize * .40, 12, 8), ribbonMaterial, 0, top + bowSize * .39);
+    if (item.category === 'gifts') group.add(giftContactShadow(width, depth, round));
   }
   if (item.hangs && item.wrap) {
     for (const part of group.children) {

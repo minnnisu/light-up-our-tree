@@ -15,9 +15,9 @@ function OrnamentPattern({ clipId, pattern, accent, x, y, w, h }) {
 
 function GiftIcon({ wrap, hangs }) {
   const clipId = React.useId();
-  const { size: [width, height], round, pattern, accent, lid, ribbon } = wrap;
-  const w = hangs ? 38 : width * 59;
-  const h = hangs ? 26 : height * 46;
+  const { size: [width, height], round, pattern, accent, lid, ribbon, illuminated, glow } = wrap;
+  const w = hangs ? 38 : Math.min(48, width * 59);
+  const h = hangs ? 26 : Math.min(37, height * 46);
   const x = (64 - w) / 2;
   const y = 54 - h;
   const body = round
@@ -25,17 +25,26 @@ function GiftIcon({ wrap, hangs }) {
     : <rect x={x} y={y} width={w} height={h + 5} rx="3"/>;
 
   return <g>
-    <defs><clipPath id={clipId}>{body}</clipPath></defs>
-    <g fill="currentColor">{body}</g>
+    <defs>
+      <clipPath id={clipId}>{body}</clipPath>
+      {glow && <radialGradient id={`${clipId}-glow`}>
+        <stop offset="28%" stopColor="#fff"/>
+        <stop offset="67%" stopColor={glow}/>
+        <stop offset="100%" stopColor="currentColor"/>
+      </radialGradient>}
+    </defs>
+    <g fill={glow ? `url(#${clipId}-glow)` : 'currentColor'}>{body}</g>
     <OrnamentPattern {...{ clipId, pattern, accent, x, y, w, h }}/>
+    {illuminated && [[.2, .26], [.78, .2], [.25, .67], [.8, .73]].map(([u, v]) =>
+      <circle key={u} cx={x + w * u} cy={y + h * v} r="1.5" fill="#ffcf76"/>)}
     {round
       ? <ellipse cx="32" cy={y} rx={w / 2 + 2} ry="5" fill={lid}/>
-      : <rect x={x - 2} y={y - 3} width={w + 4} height="8" rx="2" fill={lid}/>}
+      : <rect x={glow ? x : x - 2} y={y - 3} width={glow ? w : w + 4} height="8" rx="2" fill={lid}/>}
     {round
       ? <path d={`M29 ${y - 4}h6v8h-6z`} fill={ribbon}/>
-      : <path d={`M29 ${y - 3}h6v${h + 8}h-6z`} fill={ribbon}/>}
+      : <path d={`M${glow ? 28 : 29} ${y - 3}h${glow ? 8 : 6}v${h + 8}H${glow ? 28 : 29}z`} fill={ribbon}/>}
     <path d="M32 0C18 1 19-12 32 0C45-12 46 1 32 0" transform={`translate(0 ${y - 3})`}
-      fill="none" stroke={ribbon} strokeWidth="3" strokeLinejoin="round"/>
+      fill="none" stroke={ribbon} strokeWidth={glow ? 4 : 3} strokeLinejoin="round"/>
   </g>;
 }
 

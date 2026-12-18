@@ -15,7 +15,11 @@ test('every catalog item produces a finite, nonempty 3D decoration', () => {
 });
 
 test('decoration lights emit only when enabled', () => {
-  for (const id of ['star-light', 'topper', 'tree-snowflake', 'tree-icicle']) {
+  for (const id of [
+    'star-light', 'topper', 'tree-snowflake', 'tree-icicle',
+    'gift-led-gold', 'gift-led-navy', 'gift-led-green', 'gift-luminous-gold', 'gift-luminous-silver',
+    'gift-luminous-rose-gold', 'gift-luminous-pearl-ivory', 'gift-luminous-bronze',
+  ]) {
     for (const lit of [false, true]) {
       const group = createDecoration(id, lit);
       const bulbs = group.children.filter(m => m.material.userData.decorationLight);

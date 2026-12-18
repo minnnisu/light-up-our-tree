@@ -2,7 +2,8 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBranchGeometry } from './treeBranches.js';
 import { canopyRadius, treeBase, treeTip } from './treeProfile.js';
-import { centerpieceHeightScale, centerpieceWidthScale, firHeight, plinthTop } from './plazaPlacement.js';
+import { plinthTop } from './placement.js';
+import { centerpieceHeightScale, centerpieceWidthScale, firHeight } from './plazaPlacement.js';
 
 export function seededRandom(seed) {
   return () => {
