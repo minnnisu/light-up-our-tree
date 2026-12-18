@@ -2,7 +2,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPlazaTree, lathe, seededRandom } from './plazaTree.js';
-import { firHeight, plazaLayoutScale } from './plazaPlacement.js';
+import { firHeight, plazaLayoutScale, plinthRadius, plinthTop, plinthWidthScale } from './plazaPlacement.js';
 
 export function buildPlaza(scene) {
   const random = seededRandom(581);
@@ -285,7 +285,7 @@ export function buildPlaza(scene) {
   const bulbRandom = seededRandom(734);
   const candidateTiles = stoneRows.flat().filter(({ x, z }) => {
     const radius = Math.hypot(x, z);
-    return radius >= 3.55 && radius <= plazaRadius - .9;
+    return radius >= plinthRadius + .16 && radius <= plazaRadius - .9;
   }).map(tile => ({ tile, order: bulbRandom() })).sort((a, b) => a.order - b.order);
   const bulbTiles = [];
   for (const { tile: { x, y, z } } of candidateTiles) {
@@ -338,15 +338,17 @@ export function buildPlaza(scene) {
 
   const plinth = material('#a08b8f');
   const rim = material('#bca299');
-  mesh(lathe([[0, .02], [3.05, .02], [3.15, .08], [3.15, .26], [3.05, .34], [0, .34]], 70),
-    plinth, root, 0, 0, 0);
+  const base = group(0, 0, 0);
+  base.scale.set(plinthWidthScale, 1, plinthWidthScale);
+  mesh(lathe([[0, .02], [3.05, .02], [3.15, .08], [3.15, .26], [3.05, plinthTop], [0, plinthTop]], 70),
+    plinth, base, 0, 0, 0);
   for (let i = 0; i < 34; i++) {
     const a = i * Math.PI * 2 / 34;
-    const block = box(root, i % 4 === 0 ? plinth : rim, Math.sin(a) * 3.03, .16, Math.cos(a) * 3.03, .55, .31, .36);
+    const block = box(base, i % 4 === 0 ? plinth : rim, Math.sin(a) * 3.03, .16, Math.cos(a) * 3.03, .55, .31, .36);
     block.rotation.y = a;
   }
 
-  mesh(snowbank(2.86, .47, .13, .318, .08), snow, root, 0, 0, 0);
+  mesh(snowbank(2.86, .47, .13, .318, .08), snow, base, 0, 0, 0);
 
   const tree = createPlazaTree();
   const boughs = mesh(tree.foliage, material('#ffffff', { vertexColors: true }), root, 0, 0, 0);
@@ -366,13 +368,17 @@ export function buildPlaza(scene) {
         size * .23, size * .083, size * .093).rotation.z = direction * .43;
     }
   }
-  gift(root, -2.31, .35, 1.21, .72, red, gold, .13);
-  gift(root, -1.91, .35, 1.77, .53, pine, gold, -.14);
-  gift(root, 2.27, .35, 1.42, .81, red, gold, -.15);
-  instances(snowMound, snow, [
+  // Scale the parcel spacing with the base and keep the boxes at their original size.
+  const giftPositions = [[-2.31, 1.21, .72, red, .13], [-1.91, 1.77, .53, pine, -.14],
+    [2.27, 1.42, .81, red, -.15]];
+  for (const [x, z, size, color, angle] of giftPositions) {
+    gift(root, x * plinthWidthScale, .35, z * plinthWidthScale, size, color, gold, angle);
+  }
+  const parcelSnow = instances(snowMound, snow, [
     { x: -2.05, y: .34, z: 1.44, scale: [.91, .13, .45], rotation: -.96 },
     { x: 2.15, y: .34, z: 1.33, scale: [.69, .12, .46], rotation: 1.02 },
   ]);
+  base.add(parcelSnow);
 
   function warmLight(x, y, z, intensity, distance) {
     const light = new T.PointLight('#ff9e54', intensity, distance, 2);
@@ -384,8 +390,11 @@ export function buildPlaza(scene) {
   const treeFillRadius = 3.45;
   const treeFillCount = 6;
   for (let i = 0; i < treeFillCount; i++) {
-    const angle = i * Math.PI * 2 / treeFillCount;
-    warmLight(Math.sin(angle) * treeFillRadius, .72, Math.cos(angle) * treeFillRadius, 2.8, 4.8);
+    const lightsGifts = i === 1 || i === treeFillCount - 1;
+    const angle = lightsGifts ? T.MathUtils.degToRad(i === 1 ? 55 : -55) : i * Math.PI * 2 / treeFillCount;
+    const radius = lightsGifts ? 4.45 : treeFillRadius;
+    const height = lightsGifts ? 1.45 : .72;
+    warmLight(Math.sin(angle) * radius, height, Math.cos(angle) * radius, 2.8, 4.8);
   }
 
   const firNear = createPlazaTree({ detail: 'nearby', snowPatches: 11 });
@@ -642,6 +651,7 @@ export function buildPlaza(scene) {
   root.updateMatrixWorld(true);
   return {
     foliage,
+    plinth: base,
     orbitLimit,
     setSnowmanFill(strength) {
       snowmanSnow.emissiveIntensity = .18 * strength;

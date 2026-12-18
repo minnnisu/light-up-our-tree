@@ -10,6 +10,9 @@ export const firHeight = 7.58;
 export const centerpieceHeightScale = 1.30;
 export const centerpieceWidthScale = 1.12;
 export const plinthTop = .34;
+export const plinthWidthScale = 1.30;
+// The outer corners of the rim blocks extend past the circular stone body.
+export const plinthRadius = Math.hypot(3.03 + .36 / 2, .55 / 2) * plinthWidthScale;
 export const plazaCanopy = {
   bottom: plinthTop + (.99 - plinthTop) * centerpieceHeightScale,
   top: plinthTop + (firHeight - plinthTop) * centerpieceHeightScale,
@@ -24,7 +27,8 @@ export const plazaWindow = {
   z: plazaShop.z + 1.42,
 };
 const plazaFloorScale = 2.13;
-const plinthClearance = treeFootprint * plazaFloorScale;
+const floorMappingBreak = treeFootprint * plazaFloorScale;
+const plinthClearance = plinthRadius + .15;
 const treeHeight = treeTip - treeBase;
 const rightFloorEdge = 7.9;
 
@@ -35,12 +39,12 @@ function remap(value, fromLow, fromHigh, toLow, toHigh) {
 function floorXToPlaza(x) {
   const offset = x - treeX;
   return offset <= treeFootprint ? offset * plazaFloorScale
-    : remap(offset, treeFootprint, floorBounds.right - treeX, plinthClearance, rightFloorEdge);
+    : remap(offset, treeFootprint, floorBounds.right - treeX, floorMappingBreak, rightFloorEdge);
 }
 
 function floorXToStored(x) {
-  return treeX + (x <= plinthClearance ? x / plazaFloorScale
-    : remap(x, plinthClearance, rightFloorEdge, treeFootprint, floorBounds.right - treeX));
+  return treeX + (x <= floorMappingBreak ? x / plazaFloorScale
+    : remap(x, floorMappingBreak, rightFloorEdge, treeFootprint, floorBounds.right - treeX));
 }
 
 // Re-encoding an existing anchor can introduce fractional floating-point
@@ -116,8 +120,14 @@ export function plazaPosition(item, stored, surfaceAt) {
     }
     case 'window':
       return mapWindow(stored, windowOpening, plazaWindow);
-    case 'floor':
-      return new Vector3(floorXToPlaza(stored.x), 0, stored.z * plazaFloorScale);
+    case 'floor': {
+      const point = new Vector3(floorXToPlaza(stored.x), 0, stored.z * plazaFloorScale);
+      const distance = point.length();
+      // Keep existing gifts visible where the wider base now overlaps their anchors.
+      if (distance === 0) point.z = plinthClearance + .01;
+      else if (distance <= plinthClearance) point.setLength(plinthClearance + .01);
+      return point;
+    }
   }
 }
 

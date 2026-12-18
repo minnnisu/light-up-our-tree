@@ -32,6 +32,8 @@ Give the stone paving a soft warm glow that fades inward from the mini firs and 
 
 Use the same low warm light around the main tree to illuminate its lower branches, snowy plinth, and nearby paving without visible light fixtures.
 
+Use a central plinth 30% wider than the original, at the same height. Position the two front warm lights to illuminate the fronts and tops of the scenery gift boxes at minimum room brightness.
+
 Frame the default view with low, asymmetrical snow mounds behind the snowmen and outside the paving. Blend shallow snow under the scenery parcels into the plinth's snowy rim. Keep the tree silhouette clear and the front paving open for placing gifts.
 
 Tree art direction: use overlapping rows of rounded boughs with snow and a visible, broad trunk. Each room starts with small warm-white bulbs scattered at irregular intervals across all sides of the tree canopy. Keep them close to the foliage with no visible connecting cable. Older saved LED records do not add lights. Small parcels around the plinth are scenery. Display saved tree items against the visible bough or snow surface, and keep floor ornaments on the accessible paving. Preserve stored coordinates and public room behavior.

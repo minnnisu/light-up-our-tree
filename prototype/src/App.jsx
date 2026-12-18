@@ -284,9 +284,9 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       } else {
         hitPoint = ray.ray.intersectPlane(groundPlane, new T.Vector3());
         if (!hitPoint || !isPlazaFloor(hitPoint)) return null;
-        // A click through the tree belongs to the foreground.
-        const foliageHit = ray.intersectObjects(plaza.foliage)[0];
-        if (foliageHit && foliageHit.distance < ray.ray.origin.distanceTo(hitPoint)) return null;
+        // Reject paving hidden behind the tree or the raised base.
+        const foregroundHit = ray.intersectObjects([...plaza.foliage, plaza.plinth])[0];
+        if (foregroundHit && foregroundHit.distance < ray.ray.origin.distanceTo(hitPoint)) return null;
       }
       const stored = storedPosition(item, hitPoint);
       const point = plazaPosition(item, stored, treeSurfaceAt);
