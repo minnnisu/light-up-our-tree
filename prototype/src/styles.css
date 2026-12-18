@@ -24,7 +24,7 @@ aside{padding:32px 24px;background:#fff9;border-left:1px solid #ffffff80}aside[h
 .orb{display:block;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 32% 24%,#fff4ce,#b5a075 45%,#766446);box-shadow:inset -4px -3px 8px #584e3e36,0 8px 13px #52544918}.orb1{background:radial-gradient(circle at 32% 24%,#fff,#eeeae1 45%,#b6b4a8)}.orb2{background:radial-gradient(circle at 32% 24%,#fff,#bdc4c0 35%,#737b78 75%,#c1c8c1)}
 
 
-.placement-hint{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:calc(100% - 32px);padding:15px 18px;border:1px solid #ffffff12;border-radius:18px;background:#25332aee;color:#fff;font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 6px 24px #0002;backdrop-filter:blur(12px)}.placement-hint button{border:0;border-radius:8px;background:#ffffff12;color:#e3ebe6;padding:7px 10px;font-size:12px;white-space:nowrap}.placement-hint button:hover{background:#ffffff25}.placement-hint .delete-ornament{color:#ffb9b0;background:#d0544826}
+.placement-hint{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:calc(100% - 32px);padding:15px 18px;border:1px solid #ffffff12;border-radius:18px;background:#25332aee;color:#fff;font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 6px 24px #0002;backdrop-filter:blur(12px)}.placement-hint button{border:0;border-radius:8px;background:#ffffff12;color:#e3ebe6;padding:7px 10px;font-size:12px;white-space:nowrap}.placement-hint button:hover{background:#ffffff25}
 .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:16px 24px;border-radius:18px;background:#202c25f5;color:#fff;font-size:14px;font-weight:500;text-align:center;box-shadow:0 8px 28px #0002;z-index:10;pointer-events:none;animation:toast-in .2s ease-out}@keyframes toast-in{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
 @media(min-width:1500px){.workspace{grid-template-columns:minmax(0,1fr) 410px}aside{padding:36px 28px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -161,6 +161,16 @@ main .placement-hint .decoration-icon{width:36px;height:36px}
 main .placement-hint button,main .mobile-placement button{
   color:var(--ink);
   background:var(--control-hover);
+}
+main .ornament-selection{font-size:15px}
+.ornament-selection-label{padding-inline:8px}
+main .ornament-selection button{min-width:44px;min-height:44px;padding-inline:12px;font-size:15px}
+main .ornament-selection .delete-ornament{
+  background:#992e36;color:#fff;
+}
+main .ornament-selection .delete-ornament:hover:enabled{background:#78232a}
+main .ornament-selection .delete-ornament:disabled{
+  background:#746264;color:#fff;cursor:default;
 }
 .view-toggle{
   position:absolute;z-index:2;top:24px;right:24px;
