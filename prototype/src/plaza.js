@@ -480,8 +480,7 @@ export function buildPlaza(scene) {
   buildSnowman(pairDirection.x * borderRadius - pairSide * .62, pairDirection.z * borderRadius + 2.3, -.22, .63, ivory, pine);
 
   function buildIgloo() {
-    const igloo = outskirts(-9.7, 7.1);
-    igloo.rotation.y = 2.20;
+    const igloo = new T.Group();
     const ice = ['#d5dff4', '#bacde6', '#e1e6f6'].map(color => material(color));
     const domeRadius = 1.88;
     const arc = Math.PI / 2 / 5;
@@ -525,9 +524,24 @@ export function buildPlaza(scene) {
     blob(igloo, snow, 0, 1.32, 1.74, .45, .12, .53);
     blob(igloo, snow, -.74, .07, 2.08, .46, .16, .45);
     blob(igloo, snow, .78, .07, 1.92, .38, .13, .39);
-    trackForeground(igloo, 1.92, 3.2);
+    return igloo;
   }
-  buildIgloo();
+  const igloo = buildIgloo();
+  const smallerIgloos = [[11.76, -10.93, .82], [.9, 15.85, .72]].map(([x, z, scale]) => {
+    const smallerIgloo = igloo.clone();
+    smallerIgloo.position.set(x, 0, z);
+    smallerIgloo.rotation.y = Math.atan2(-x, -z);
+    smallerIgloo.scale.setScalar(scale);
+    return smallerIgloo;
+  });
+  igloo.position.set(-9.7 * plazaLayoutScale, 0, 7.1 * plazaLayoutScale);
+  igloo.rotation.y = 2.20;
+  for (const shelter of [igloo, ...smallerIgloos]) {
+    root.add(shelter);
+    trackForeground(shelter, 1.92 * shelter.scale.x, 3.2);
+  }
+  buildSnowman(12.2, -8.0, -.52, .78, pine, red);
+  buildSnowman(-1.08, 14.95, 3.07, .76, red, ivory);
 
   const woodland = { foliage: [], snow: [], trunk: [] };
   const firFar = createPlazaTree({ detail: 'distant', snowPatches: 7 });
