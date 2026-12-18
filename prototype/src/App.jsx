@@ -175,24 +175,38 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       onSelected(false);
     }
 
-    function setRay(event) {
+    function setRay(event, offsetX = 0, offsetY = 0) {
       const bounds = el.getBoundingClientRect();
       pointer.set(
-        (event.clientX - bounds.left) / bounds.width * 2 - 1,
-        1 - (event.clientY - bounds.top) / bounds.height * 2,
+        (event.clientX + offsetX - bounds.left) / bounds.width * 2 - 1,
+        1 - (event.clientY + offsetY - bounds.top) / bounds.height * 2,
       );
       ray.setFromCamera(pointer, c);
     }
 
+    function visibleOrnamentHit(event, offsetX, offsetY) {
+      setRay(event, offsetX, offsetY);
+      const hit = ray.intersectObjects(ornaments, true)[0];
+      if (!hit) return null;
+      const occlusion = ray.intersectObjects(plaza.foliage)[0];
+      return occlusion && occlusion.distance < hit.distance ? null : hit;
+    }
+
     function pickOrnament(event) {
-      setRay(event);
       // Selected ornaments may have a new scale since the last frame.
       for (const ornament of ornaments) ornament.updateMatrixWorld(true);
-      const hit = ray.intersectObjects(ornaments, true)[0];
+      let hit = visibleOrnamentHit(event);
+      // Search outward in screen pixels so thin ornaments are easier to select at any zoom.
+      const tolerance = event.pointerType === 'touch' ? 16 : 8;
+      for (let radius = 4; ornaments.length && !hit && radius <= tolerance; radius += 4) {
+        const steps = Math.ceil(2 * Math.PI * radius / 4);
+        for (let step = 0; !hit && step < steps; step++) {
+          const angle = 2 * Math.PI * step / steps;
+          hit = visibleOrnamentHit(event, radius * Math.cos(angle), radius * Math.sin(angle));
+        }
+      }
       clearPicked();
       if (!hit) return;
-      const occlusion = ray.intersectObjects(plaza.foliage)[0];
-      if (occlusion && occlusion.distance < hit.distance) return;
       picked = hit.object;
       while (picked.parent !== s) picked = picked.parent;
       if (settling.delete(picked)) picked.scale.setScalar(picked.userData.placedScale);
@@ -646,10 +660,12 @@ export function App(){
           <DecorationIcon item={item}/><div className="placement-copy" role="status"><strong>{item.name}</strong><span>{placementText}</span></div>
           <button onClick={cancelPlacement}>취소</button>
         </div>}
-        {!viewing&&selectedOrnament&&!placing&&<div className="placement-hint">
-          선택한 장식
+        {!viewing&&selectedOrnament&&!placing&&<div className="placement-hint ornament-selection">
+          <span className="ornament-selection-label">선택한 장식</span>
           <button className="delete-ornament" disabled={shareAvailable&&(shared.status!=='ready'||shared.saving)}
-            onClick={()=>{if(api.current.removePicked()&&!shareAvailable)notify('장식을 삭제했어요');}}>삭제</button>
+            onClick={()=>{if(api.current.removePicked()&&!shareAvailable)notify('장식을 삭제했어요');}}>
+            삭제
+          </button>
           <button onClick={()=>api.current.clearPicked()}>취소</button>
         </div>}
       </section>

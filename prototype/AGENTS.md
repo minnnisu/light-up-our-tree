@@ -20,6 +20,8 @@ Lighting controls: use a brightness icon at the top of the scene to open and clo
 
 Room UI typography: use Jua for rounded Korean lettering, with slightly larger labels on tabs and scene controls.
 
+Ornament selection: make the delete action easy to read over the scene. Use an opaque deep red button with a white text-only label and a touch target at least 44px wide and tall.
+
 Room UI palette: use the catalog palette defined in `src/styles.css` on desktop and mobile. The catalog panel, brightness control, and UI visibility button share a forest green background, warm gold border, and cream text. Use warm gold for the brightness slider accent. The tab strip is darker green, active tabs and selected cards use lighter green, and card labels use cream with pale green details. Show selection without a border and retain the keyboard focus outline. Use translucent warm cream surfaces with dark brown text and backdrop blur for the placement bar and sharing controls.
 
 Mobile viewport: extend the 3D room to the viewport edges, keep interactive controls inside the device safe areas, and use a deep evening violet for the browser tint and page background. Frame the tree and the three snowmen beside the rear mini firs together in the default view.
