@@ -445,8 +445,8 @@ export function App(){
   const placementCancel=useRef();
   const viewToggle=useRef();
   const lastChoice=useRef(null);
-  const [category,setCategory]=useState('tree');
-  const [selections,setSelections]=useState({tree:'ball-gold',gifts:'gift-round'});
+  const [category,setCategory]=useState(categories[0].id);
+  const [selections,setSelections]=useState({});
   const [placing,setPlacing]=useState(false);
   const [editingWish,setEditingWish]=useState(false);
   const [viewing,setViewing]=useState(false);
@@ -496,7 +496,8 @@ export function App(){
     return () => window.removeEventListener('keydown',exitView);
   }, [viewing]);
 
-  const type=selections[category];
+  const categoryItems=decorations.filter(d=>d.category===category);
+  const type=selections[category] ?? categoryItems[0].id;
   const item=decorationById[type];
   const placementText=item.target==='topper'
     ? '트리를 누르면 꼭대기에 별을 달아요'
@@ -535,7 +536,9 @@ export function App(){
     else return;
     e.preventDefault();
     changeCategory(categories[next].id);
-    document.getElementById('tab-'+categories[next].id).focus();
+    const tab=document.getElementById('tab-'+categories[next].id);
+    tab.focus({preventScroll:true});
+    tab.scrollIntoView({block:'nearest',inline:'nearest'});
   }
 
   function select(id,button){
@@ -650,7 +653,7 @@ export function App(){
           </div>
           <div id={'panel-'+category} role="tabpanel" aria-labelledby={'tab-'+category} className="decoration-list">
             <div className="choices" key={category} ref={choices}>
-              {decorations.filter(d=>d.category===category).map(d=>{
+              {categoryItems.map(d=>{
                 const selected=placing&&type===d.id;
                 return <button key={d.id} className={selected?'choice selected':'choice'}
                   onClick={e=>select(d.id,e.currentTarget)} aria-pressed={selected}>
