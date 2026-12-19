@@ -200,7 +200,7 @@ export class TreeRoom extends DurableObject {
         return { type: 'error', code: 'capacity' };
       }
       const [x, y, z] = edit.kind === 'topper' ? topperCoordinates : [edit.x, edit.y, edit.z];
-      ornament = { id: crypto.randomUUID(), kind: edit.kind, x, y, z };
+      ornament = { id: edit.requestId, kind: edit.kind, x, y, z };
       if (edit.kind === WISH_KIND) {
         ornament.wish = { text: normalizeWish(edit.wish.text), pattern: edit.wish.pattern };
       }

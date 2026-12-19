@@ -22,4 +22,4 @@ Use Node.js 24 and run these commands from `prototype/` after installing depende
 - `npm run test:cloudflare` exercises public room routing, live connection counts, 23 simultaneous editors, reconnects, limits, and SQLite rollback in the local Workers runtime.
 - `npm run deploy:cloudflare` deploys the static assets and SQLite-backed Durable Object. Authenticate Wrangler with a Cloudflare Workers Free account that has a `workers.dev` subdomain.
 
-The home page opens the public tree at `/tree`. Select **초대 링크 복사** to invite others. The live count includes each connected browser tab.
+The home page opens the public tree at `/tree`. Visitors can share the public room URL directly.
