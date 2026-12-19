@@ -12,7 +12,6 @@ const errors = {
 export function useSharedRoom(enabled, scene, notify) {
   const [status, setStatus] = useState('connecting');
   const [count, setCount] = useState(null);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const connection = useRef(null);
 
@@ -23,15 +22,33 @@ export function useSharedRoom(enabled, scene, notify) {
     let socket;
     let version = null;
     let pending = null;
+    const queued = [];
     let failures = 0;
     let timer;
     let retryTimer;
     let stopped = false;
 
     function finish() {
+      scene.current?.clearPendingEdit(pending.requestId);
       pending = null;
       clearTimeout(timer);
-      setSaving(false);
+    }
+
+    function sendNext() {
+      pending = queued.shift() ?? null;
+      if (pending && version !== null) transmit();
+    }
+
+    function reportFailure(action, code) {
+      const detail = action === 'remove' && !['rate', 'capacity'].includes(code)
+        ? '장식을 삭제하지 못했어요. 다시 시도해 주세요.'
+        : errors[code] ?? errors.storage;
+      setError(`저장 실패 · ${detail}`);
+    }
+
+    function reportUnconfirmed() {
+      setError(previous => previous.startsWith('저장 실패') ? previous
+        : '저장 결과를 확인하지 못했어요. 다시 연결해 확인 중이에요.');
     }
 
     function waitForMessage(onTimeout) {
@@ -48,7 +65,7 @@ export function useSharedRoom(enabled, scene, notify) {
         return;
       }
       waitForMessage(() => {
-        setError('저장 결과를 확인하지 못했어요. 다시 연결해 확인 중이에요.');
+        reportUnconfirmed();
         socket.close();
       });
     }
@@ -96,15 +113,20 @@ export function useSharedRoom(enabled, scene, notify) {
         }
 
         if (!pending || message.requestId !== pending.requestId) return;
+        if (!['change', 'ack', 'error'].includes(message.type)) return;
         const action = pending.type;
         finish();
         if (message.type === 'error') {
-          setError(errors[message.code] ?? errors.storage);
-          if (message.code === 'storage') current.close();
+          reportFailure(action, message.code);
+          if (message.code === 'storage') {
+            version = null;
+            current.close();
+          }
         } else {
-          setError('');
+          setError(previous => previous.startsWith('저장 실패') ? previous : '');
           notify(action === 'add' ? '장식을 달았어요' : '장식을 삭제했어요');
         }
+        sendNext();
       };
       current.onerror = () => {
         if (!stopped && socket === current) current.close();
@@ -116,10 +138,15 @@ export function useSharedRoom(enabled, scene, notify) {
         setCount(null);
         if (roomFull || event.code === 4001) {
           setStatus('full');
+          if (pending) {
+            finish();
+            for (const edit of queued.splice(0)) scene.current?.clearPendingEdit(edit.requestId);
+            setError('저장 실패 · 방이 가득 찼어요.');
+          }
           return;
         }
         setStatus('reconnecting');
-        if (pending) setError('저장 결과를 확인하지 못했어요. 다시 연결해 확인 중이에요.');
+        if (pending) reportUnconfirmed();
         const delay = Math.min(1000 * 2 ** failures++, 15000);
         retryTimer = setTimeout(connect, delay * (.75 + Math.random() * .5));
       };
@@ -127,11 +154,15 @@ export function useSharedRoom(enabled, scene, notify) {
 
     connection.current = {
       submit(edit) {
-        if (version === null || socket.readyState !== WebSocket.OPEN || pending) return false;
-        pending = { ...edit, requestId: crypto.randomUUID() };
+        if (version === null || socket.readyState !== WebSocket.OPEN) {
+          setError('저장 실패 · 방에 연결한 후 다시 시도해 주세요.');
+          return false;
+        }
+        const request = { ...edit, requestId: crypto.randomUUID() };
+        queued.push(request);
         setError('');
-        setSaving(true);
-        transmit();
+        scene.current?.applyPendingEdit(request);
+        if (!pending) sendNext();
         return true;
       },
       retry() {
@@ -152,5 +183,5 @@ export function useSharedRoom(enabled, scene, notify) {
     };
   }, [enabled, scene, notify]);
 
-  return { status, count, saving, error, connection };
+  return { status, count, error, connection };
 }

@@ -250,7 +250,7 @@ main .ornament-selection .delete-ornament:disabled{
   color:var(--ink);
   font-size:14px;
 }
-.share-controls button,.share-controls input,.share-status {
+.share-controls button,.share-status {
   border:1px solid var(--control-border);
   background:var(--panel);
   color:inherit;
@@ -259,7 +259,6 @@ main .ornament-selection .delete-ornament:disabled{
 }
 .share-controls button { min-height:44px;padding:0 13px; }
 .share-controls button:hover { background:var(--control-hover); }
-.share-controls input { width:100%;padding:8px; }
 .share-status { padding:8px 12px; }
 .share-status button { display:block;margin-top:4px; }
 @media(max-width:800px) {

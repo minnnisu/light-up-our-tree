@@ -67,7 +67,8 @@ test('gifts sync and survive reconnect when placed on the plinth', async t => {
     sender.send(edit);
     const change = await sender.next('change');
     assert.deepEqual(await viewer.next('change'), change);
-    const { kind, x, y, z } = change.ornament;
+    const { id, kind, x, y, z } = change.ornament;
+    assert.equal(id, edit.requestId);
     assert.equal(kind, edit.kind);
     assert.deepEqual([x, y, z], [edit.x, edit.y, edit.z]);
     saved.push(change.ornament);

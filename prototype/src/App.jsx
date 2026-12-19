@@ -1,6 +1,5 @@
 import { isPlazaFloor, plazaCanopy, plazaPosition, storedPosition, treeLightPositions } from './plazaPlacement.js';
 import { isPlinthGiftPosition, topperCoordinates } from './placement.js';
-import { TREE_PATH } from './sharedProtocol.js';
 import { useSharedRoom } from './useSharedRoom.js';
 import React,{useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import * as T from 'three';
@@ -96,6 +95,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     const ornaments = [];
     const sharedGroups = new Map();
     const sharedOrnaments = new Map();
+    const pendingEdits = new Map();
     let sharedSceneDirty = false;
     let sharedSnapshot = false;
     let topper = null;
@@ -243,6 +243,13 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       if (ornament) sharedOrnaments.set(ornament.id, ornament);
       sharedSceneDirty = true;
     }
+    function applyPendingEdit(edit) {
+      pendingEdits.set(edit.requestId, edit);
+      sharedSceneDirty = true;
+    }
+    function clearPendingEdit(requestId) {
+      if (pendingEdits.delete(requestId)) sharedSceneDirty = true;
+    }
     function createSceneDecoration(kind, stored, wish) {
       const group = createDecoration(kind, true, wish);
       group.userData.placedScale = decorationScale(kind, stored);
@@ -272,12 +279,26 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     }
     function updateSharedScene() {
       if (!sharedSceneDirty) return;
+      const visibleOrnaments = new Map(sharedOrnaments);
+      for (const edit of pendingEdits.values()) {
+        if (edit.type === 'remove') {
+          visibleOrnaments.delete(edit.id);
+        } else if (!visibleOrnaments.has(edit.requestId)) {
+          visibleOrnaments.set(edit.requestId, { ...edit, id: edit.requestId });
+        }
+      }
+      let visibleTopper;
+      for (const [id, ornament] of visibleOrnaments) {
+        if (ornament.kind !== 'topper') continue;
+        visibleOrnaments.delete(visibleTopper);
+        visibleTopper = id;
+      }
       for (const [id, group] of sharedGroups) {
-        if (sharedOrnaments.has(id)) continue;
+        if (visibleOrnaments.has(id)) continue;
         removeGroup(group);
         sharedGroups.delete(id);
       }
-      for (const { id, kind, x, y, z, wish } of sharedOrnaments.values()) {
+      for (const { id, kind, x, y, z, wish } of visibleOrnaments.values()) {
         // Older rooms may still contain placed LEDs and window decorations.
         if (kind === 'led' || decorationById[kind].target === 'window' || sharedGroups.has(id)) continue;
         const group = addDecoration(kind, new T.Vector3(x, y, z), !sharedSnapshot, undefined, wish);
@@ -356,7 +377,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     function placeDecoration(kind, stored, point, wish) {
       if (sharedConnection) {
         const { x, y, z } = stored;
-        if (!sharedConnection.current?.submit({ type: 'add', kind, x, y, z, wish })) return;
+        sharedConnection.current?.submit({ type: 'add', kind, x, y, z, wish });
         choose(null);
         onCancel();
         return;
@@ -386,7 +407,8 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     function cancel(){down=null;}
     function key(e){if(e.key==='Escape'){clearPicked();if(selected!==null){choose(null);onCancel();}}}
     r.domElement.addEventListener('pointermove',move);r.domElement.addEventListener('pointerdown',press);r.domElement.addEventListener('pointerup',release);r.domElement.addEventListener('pointerleave',leave);r.domElement.addEventListener('pointercancel',cancel);window.addEventListener('keydown',key);
-    api.current = { choose, placeTopper, removePicked, clearPicked, applySnapshot, applyChange, setBrightness, reset: resetCamera,
+    api.current = { choose, placeTopper, removePicked, clearPicked, applySnapshot, applyChange,
+      applyPendingEdit, clearPendingEdit, setBrightness, reset: resetCamera,
       save: () => {
         composer.render();
         const download = document.createElement('a');
@@ -482,7 +504,6 @@ export function App(){
   const [brightness,setBrightness]=useState(MIN_BRIGHTNESS);
   const [brightnessOpen,setBrightnessOpen]=useState(false);
   const [toast,setToast]=useState('');
-  const [showInvite,setShowInvite]=useState(false);
   const toastTimer=useRef();
   const shareAvailable=import.meta.env.MODE==='cloudflare';
   const notify=useCallback((message)=>{
@@ -496,19 +517,7 @@ export function App(){
     connecting:'방에 연결 중이에요.',
     reconnecting:'연결이 끊겼어요. 다시 연결 중이에요.',
     full:'방이 가득 찼어요.',
-    ready:shared.saving ? '장식을 저장 중이에요.' : '',
   }[shared.status];
-  const inviteUrl=new URL(TREE_PATH,location.origin).href;
-
-  async function copyInvite(){
-    try {
-      await navigator.clipboard.writeText(inviteUrl);
-      setShowInvite(false);
-      notify('초대 링크를 복사했어요');
-    } catch {
-      setShowInvite(true);
-    }
-  }
   useEffect(() => {
     api.current?.setBrightness(brightness);
   }, [brightness]);
@@ -627,15 +636,11 @@ export function App(){
             <path d={viewing?'m11 15 3-3 3 3':'m11 13 3 3 3-3'}/>
           </svg>
         </button>
-        {!viewing&&shareAvailable&&<div className="share-controls">
-          {shared.status==='ready'&&shared.count!==null&&<div className="share-status">현재 접속자 {shared.count}명</div>}
-          <button type="button" onClick={copyInvite}>초대 링크 복사</button>
-          {showInvite&&<input aria-label="초대 링크" readOnly value={inviteUrl}
-            autoFocus onFocus={event=>event.currentTarget.select()} />}
-          {(roomStatus||shared.error)&&<div className="share-status" role="status">
+        {!viewing&&shareAvailable&&(roomStatus||shared.error)&&<div className="share-controls">
+          <div className="share-status" role="status">
             {shared.error||roomStatus}
             {shared.status==='full'&&<button type="button" onClick={()=>shared.connection.current?.retry()}>다시 연결</button>}
-          </div>}
+          </div>
         </div>}
         {!viewing&&<div className="brightness-control" onKeyDown={event=>{
           if(event.key!=='Escape'||!brightnessOpen)return;
@@ -670,7 +675,7 @@ export function App(){
         </div>}
         {!viewing&&selectedOrnament&&!placing&&<div className="placement-hint ornament-selection">
           <span className="ornament-selection-label">선택한 장식</span>
-          <button className="delete-ornament" disabled={shareAvailable&&(shared.status!=='ready'||shared.saving)}
+          <button className="delete-ornament" disabled={shareAvailable&&shared.status!=='ready'}
             onClick={()=>{if(api.current.removePicked()&&!shareAvailable)notify('장식을 삭제했어요');}}>
             삭제
           </button>
