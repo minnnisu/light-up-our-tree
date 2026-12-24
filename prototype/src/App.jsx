@@ -49,6 +49,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     const ctrl = new OrbitControls(c, r.domElement);
     ctrl.enableDamping = true;
     ctrl.enablePan = false;
+    ctrl.zoomToCursor = true;
     ctrl.minDistance = 10;
     ctrl.minPolarAngle = .78;
     ctrl.maxPolarAngle = 1.54;
@@ -62,6 +63,39 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     const treeLights = createTreeLights(treeLightPositions(plaza.foliage));
     s.add(treeLights);
     ctrl.maxDistance = plaza.orbitLimit;
+    const maxTargetOffset = 1;
+    const maxTargetHeight = plazaPosition({ target: 'topper' }).y;
+    const homeTarget = new T.Vector3();
+    const orbitTarget = new T.Vector3();
+    const boundedTarget = new T.Vector3();
+    let homeDistance;
+    let orbitDistance;
+    function constrainOrbitTarget() {
+      const { x, y, z } = ctrl.target;
+      const distance = c.position.distanceTo(ctrl.target);
+      if (distance > orbitDistance + .001) {
+        // Restore the wide framing as the orbit returns to its starting distance.
+        const progress = distance >= homeDistance ? 1 : (distance - orbitDistance) / (homeDistance - orbitDistance);
+        boundedTarget.lerpVectors(orbitTarget, homeTarget, progress);
+      } else {
+        // Keep some space above the crown when zooming toward the top edge.
+        const crownLift = distance < orbitDistance - .001 ? Math.max(0, y - orbitTarget.y) * .22 : 0;
+        const horizontalScale = maxTargetOffset / Math.max(maxTargetOffset, Math.hypot(x, z));
+        boundedTarget.set(
+          x * horizontalScale,
+          T.MathUtils.clamp(y + crownLift, plazaCanopy.bottom, maxTargetHeight),
+          z * horizontalScale,
+        );
+      }
+      orbitDistance = distance;
+      orbitTarget.copy(boundedTarget);
+      if (boundedTarget.equals(ctrl.target)) return;
+      // Move the camera and its target together to retain the orbit angle and distance.
+      c.position.add(boundedTarget).sub(ctrl.target);
+      ctrl.target.copy(boundedTarget);
+      c.updateMatrixWorld();
+    }
+    ctrl.addEventListener('change', constrainOrbitTarget);
     const mobileLayout = window.matchMedia('(max-width: 800px)');
     function resetCamera() {
       if (mobileLayout.matches) {
@@ -71,6 +105,10 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
         c.position.set(0, 6.315, 21.489);
         ctrl.target.set(0, 4.4, 0);
       }
+      homeDistance = c.position.distanceTo(ctrl.target);
+      homeTarget.copy(ctrl.target);
+      orbitDistance = homeDistance;
+      orbitTarget.copy(homeTarget);
       ctrl.update();
     }
     resetCamera();
@@ -389,7 +427,13 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
     function placeTopper() {
       placeDecoration('topper', new T.Vector3(...topperCoordinates));
     }
-    function press(e){down={x:e.clientX,y:e.clientY,id:e.pointerId};}
+    function press(e) {
+      if (e.pointerType === 'touch' && !e.isPrimary) {
+        down = null;
+        return;
+      }
+      down = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    }
     function release(e) {
       if (!down || e.pointerId !== down.id) return;
       const distance = Math.hypot(e.clientX - down.x, e.clientY - down.y);
@@ -476,6 +520,7 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       ornamentReflections.dispose();
       disposeDecoration(treeLights);
       treeLights.dispose();
+      ctrl.removeEventListener('change', constrainOrbitTarget);
       ctrl.dispose();
       keyLight.dispose();
       plaza.dispose();
