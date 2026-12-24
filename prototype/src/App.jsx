@@ -462,11 +462,19 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       },
     };
     let frame;
+    const mobilePixelRatios = [1.5, 1.35, 1.15, 1];
+    const mobileFrameInterval = 1000 / 60;
+    let mobileQuality = 0;
+    let nextMobileFrame = 0;
+    let previousFrame = 0;
+    let sampleTime = 0;
+    let sampleFrames = 0;
+    let slowSamples = 0;
     function resizeScene() {
       const { clientWidth: width, clientHeight: height } = el;
       if (!width || !height) return;
       const mobile = mobileLayout.matches;
-      const pixelRatio = Math.min(devicePixelRatio, mobile ? 1.35 : 1.7);
+      const pixelRatio = Math.min(devicePixelRatio, mobile ? mobilePixelRatios[mobileQuality] : 1.7);
       r.setPixelRatio(pixelRatio);
       r.setSize(width, height, false);
       composer.setPixelRatio(pixelRatio);
@@ -489,6 +497,32 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       }
     }
     function tick(time = performance.now()) {
+      frame = requestAnimationFrame(tick);
+      if (mobileLayout.matches) {
+        if (time < nextMobileFrame - 1) return;
+        nextMobileFrame = Math.max(nextMobileFrame + mobileFrameInterval, time);
+        const elapsed = time - previousFrame;
+        previousFrame = time;
+        if (elapsed < 250 && !resizePending) {
+          sampleTime += elapsed;
+          sampleFrames++;
+        } else {
+          sampleTime = sampleFrames = slowSamples = 0;
+        }
+        if (sampleTime >= 2000) {
+          slowSamples = sampleFrames * 1000 / sampleTime < 48 ? slowSamples + 1 : 0;
+          sampleTime = sampleFrames = 0;
+          if (slowSamples >= 2 && mobilePixelRatios[mobileQuality] > 1) {
+            // Keep the lower tier for this session to avoid repeated reallocations.
+            const currentRatio = Math.min(devicePixelRatio, mobilePixelRatios[mobileQuality]);
+            while (mobileQuality < mobilePixelRatios.length - 1 && mobilePixelRatios[mobileQuality] >= currentRatio) {
+              mobileQuality++;
+            }
+            resizePending = mobilePixelRatios[mobileQuality] < currentRatio;
+            slowSamples = 0;
+          }
+        }
+      }
       if (resizePending) {
         resizePending = false;
         resizeScene();
@@ -499,7 +533,6 @@ function Room({api,catalog,onPlaced,onCancel,onSelected,sharedConnection}) {
       updateSharedScene();
       animatePlacement(time);
       composer.render();
-      frame = requestAnimationFrame(tick);
     }
     tick();
     return () => {
