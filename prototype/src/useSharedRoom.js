@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { TREE_SOCKET_PATH } from './sharedProtocol.js';
+import { MAX_ORNAMENTS, TREE_SOCKET_PATH } from './sharedProtocol.js';
 
 const ACK_TIMEOUT = 8000;
 const errors = {
   rate: '편집이 몰리고 있어요. 잠시 후 다시 시도해 주세요.',
-  capacity: '장식이 100개예요. 새 장식을 달려면 먼저 하나를 삭제해 주세요.',
+  capacity: `장식이 ${MAX_ORNAMENTS}개예요. 새 장식을 달려면 먼저 하나를 삭제해 주세요.`,
   invalid: '이 위치에 장식을 저장할 수 없어요.',
   storage: '장식을 저장하지 못했어요. 다시 시도해 주세요.',
 };

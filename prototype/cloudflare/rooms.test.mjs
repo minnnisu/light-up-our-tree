@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { unstable_startWorker } from 'wrangler';
 import { floorY, plinthTop, topperCoordinates } from '../src/placement.js';
-import { TREE_PATH, TREE_SOCKET_PATH } from '../src/sharedProtocol.js';
+import { MAX_ORNAMENTS, TREE_PATH, TREE_SOCKET_PATH } from '../src/sharedProtocol.js';
 import { WISH_KIND } from '../src/wish.js';
 
 async function runWorker(t, entrypoint) {
@@ -273,20 +273,21 @@ test('the room-wide edit limit applies across clients', { timeout: 15000 }, asyn
   assert.equal((await reader.next('snapshot')).version, accepted.length);
 });
 
-test('the 100-decoration cap still allows replacing a star and deleting', { timeout: 25000 }, async t => {
+test('the decoration cap allows star replacement and adding after deletion', { timeout: 60000 }, async t => {
   const origin = await runWorker(t);
   const editors = Array.from({ length: 10 }, () => connect(t, origin));
   await Promise.all(editors.map(editor => editor.next('snapshot')));
-  for (let batch = 0; batch < 10; batch++) {
-    editors.forEach((editor, index) => editor.send(batch === 0 && index === 0
+  for (let offset = 0; offset < MAX_ORNAMENTS; offset += editors.length) {
+    const batch = editors.slice(0, MAX_ORNAMENTS - offset);
+    batch.forEach((editor, index) => editor.send(offset === 0 && index === 0
       ? add('topper', topperCoordinates)
       : add()));
-    for (let i = 0; i < 10; i++) await editors[0].next('change');
-    if (batch < 9) await delay(900);
+    for (const _ of batch) await editors[0].next('change');
+    if (offset + batch.length < MAX_ORNAMENTS) await delay(1050);
   }
   const reader = connect(t, origin);
   const snapshot = await reader.next('snapshot');
-  assert.equal(snapshot.ornaments.length, 100);
+  assert.equal(snapshot.ornaments.length, MAX_ORNAMENTS);
   reader.send(add());
   assert.equal((await reader.next('error')).code, 'capacity');
   reader.send(add('topper', topperCoordinates));
@@ -294,8 +295,14 @@ test('the 100-decoration cap still allows replacing a star and deleting', { time
   assert.equal(replacement.removedId, snapshot.ornaments.find(item => item.kind === 'topper').id);
   reader.send({ type: 'remove', requestId: crypto.randomUUID(), id: replacement.ornament.id });
   assert.equal((await reader.next('change')).removedId, replacement.ornament.id);
+  const addition = add();
+  editors[0].send(addition);
+  assert.equal((await reader.next('change')).ornament.id, addition.requestId);
   const rejoined = connect(t, origin);
-  assert.equal((await rejoined.next('snapshot')).ornaments.length, 99);
+  const restored = await rejoined.next('snapshot');
+  assert.equal(restored.ornaments.length, MAX_ORNAMENTS);
+  assert.ok(restored.ornaments.some(ornament => ornament.id === addition.requestId));
+  assert.ok(restored.ornaments.every(ornament => ornament.kind !== 'topper'));
 });
 
 test('SQLite failures roll back an edit and send no successful change', { timeout: 15000 }, async t => {

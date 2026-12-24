@@ -3,10 +3,9 @@ import { decorationById } from '../src/decorationCatalog.js';
 import {
   floorBounds, floorY, isPlinthGiftPosition, topperCoordinates, treeBase, treeFootprint, treeTip, treeX, windowOpening,
 } from '../src/placement.js';
-import { TREE_PATH, TREE_SOCKET_PATH, uuidV4 } from '../src/sharedProtocol.js';
+import { MAX_ORNAMENTS, TREE_PATH, TREE_SOCKET_PATH, uuidV4 } from '../src/sharedProtocol.js';
 import { normalizeWish, validWish, WISH_KIND } from '../src/wish.js';
 
-const MAX_ORNAMENTS = 100;
 const MAX_CONNECTIONS = 32;
 const MAX_MESSAGE_BYTES = 1024;
 const TEXT_ENCODER = new TextEncoder();
